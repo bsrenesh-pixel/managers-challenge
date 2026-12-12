@@ -1,0 +1,1580 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>The Manager's Challenge</title>
+<meta name="claude:search" content="A 3D story game about Herzberg's Two-Factor Theory. The player is Alex, a new manager at Nova Tech, who makes five decisions with voiced characters, a live dashboard, a theory lesson and a certificate. Also called The Motivation Mission.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: full-screen 3D stage with HUD on top, dialogue at the bottom, decisions on the right */
+:root{ color-scheme:dark; --ink:#f4f5ff; --mut:#aab0d6; --panel:rgba(13,18,48,.9); --line:rgba(150,140,255,.28); --navy:#0b1033; --vio:#7c4dff; --vio2:#b79bff; --good:#38c8a0; --part:#ffb648; --bad:#ff6b81;
+  --f:Inter,system-ui,sans-serif; --d:"Space Grotesk",Inter,system-ui,sans-serif; }
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:var(--ink);font:15px/1.5 var(--f);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;background:linear-gradient(#2b2f6e,#5a4a9e 45%,#151a44)}
+body.night #app{background:linear-gradient(#060922,#1b1650 55%,#4b2f7d)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:500 14px var(--f);color:var(--ink);background:rgba(36,43,96,.92);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--vio2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.primary{background:var(--vio);border-color:var(--vio2);font-weight:700}
+h1,h2,h3{font-family:var(--d);text-wrap:balance;line-height:1.15;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mut);font-size:13px}
+
+#hud{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#hud>*{pointer-events:auto}
+#stats{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto repeat(4,minmax(62px,112px));gap:12px;align-items:center}
+#stats .who{display:grid;font-family:var(--d)} #stats .who span:last-child{color:var(--vio2);font-weight:700;font-variant-numeric:tabular-nums}
+.meter span{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mut)} .meter b{color:var(--ink);font-variant-numeric:tabular-nums}
+.meter div{height:5px;background:#27305f;border-radius:3px;overflow:hidden;margin-top:3px} .meter i{display:block;height:100%;background:var(--c);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+#tools{display:flex;gap:6px;flex-wrap:wrap} #tools button{padding:7px 11px;font-size:13px}
+
+#dialog{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(820px,calc(100% - 32px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;gap:14px;align-items:flex-start}
+#avatar{width:72px;height:72px;flex:none} #avatar svg{width:100%;height:100%;border-radius:50%}
+#dialog .body{flex:1;min-width:0} #who{font:700 16px var(--d);color:var(--vio2)} #role{font-size:12px;color:var(--mut);margin-left:8px}
+#line{margin:4px 0 8px;font-size:17px;line-height:1.45} #dialog .row{justify-content:flex-end;gap:8px} #dialog button{padding:5px 12px;font-size:13px}
+
+#choices,#card{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:96px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 110px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;animation:rise .45s ease-out}
+@keyframes rise{from{transform:translateY(18px);opacity:.2}}
+#card .row{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 14px;background:#0d1230}
+@media (min-width:901px){ body.deciding #dialog{left:16px;transform:none;width:calc(100% - 464px)} }
+#choices small{color:var(--vio2);font-weight:700} #choices h2{font-size:21px;margin:4px 0 12px}
+.choice{display:flex;gap:12px;width:100%;text-align:left;margin-top:8px;padding:12px;align-items:center}
+.choice i{font:700 15px var(--d);font-style:normal;background:var(--vio);border-radius:6px;width:28px;height:28px;display:grid;place-items:center;flex:none}
+#card p{margin:8px 0} #card h3{font-size:16px;margin-top:12px}
+.grade{font:700 18px var(--d);display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:8px;color:#06102b}
+.grade em{font-style:normal} .grade.good{background:var(--good)} .grade.part{background:var(--part)} .grade.bad{background:var(--bad)}
+.deltas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0} .deltas div{background:#1b2357;border-radius:8px;padding:6px 8px;display:grid} .deltas span{font-size:11px;color:var(--mut)} .deltas b{font:700 20px var(--d)}
+.up{color:var(--good)} .down{color:var(--bad)}
+
+#nav{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:calc(100% - 32px)}
+body.talking #nav{bottom:auto;top:92px}
+#nav button.here{background:#fff;color:var(--navy);font-weight:700} #nav button.goal::after{content:" !";color:var(--part);font-weight:700}
+#nav button.goal:not(.here){border-color:var(--part)}
+#mission{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:140px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;max-width:260px}
+#mission small{color:var(--mut)} #mission b{font:700 17px var(--d)}
+#skip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px))}
+
+#titlecard{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:16px;background:radial-gradient(ellipse at center,rgba(8,10,36,.82),rgba(8,10,36,.25) 70%);pointer-events:none}
+#titlecard h1,#start h1{font-size:clamp(34px,7vw,76px);font-weight:700;letter-spacing:-.01em;animation:title 1.4s cubic-bezier(.2,.8,.2,1)}
+#titlecard p{font:500 clamp(17px,2.6vw,28px) var(--d);color:var(--vio2);margin:12px 0 0;animation:title 1.4s .5s both}
+@keyframes title{from{transform:scale(1.18);letter-spacing:.08em;opacity:0}}
+#start{position:absolute;inset:0;display:flex;align-items:flex-end;background:linear-gradient(transparent 25%,rgba(6,8,30,.9));padding:24px max(20px,env(safe-area-inset-right,0px)) calc(30px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+#start>div{max-width:780px;display:grid;gap:14px}
+#start h1 span{display:block;font-size:.42em;color:var(--vio2);margin-top:8px}
+#start p{margin:0;max-width:60ch;color:#d9dcff}
+#load div{height:6px;width:min(320px,100%);background:#27305f;border-radius:3px;overflow:hidden} #load i{display:block;height:100%;width:0;background:var(--vio);transition:width .3s}
+#fade{position:absolute;inset:0;background:#05071c;opacity:0;pointer-events:none;transition:opacity .55s} #fade.on{opacity:1}
+#toast{position:absolute;left:50%;transform:translateX(-50%);top:120px;background:#fff;color:var(--navy);padding:8px 14px;border-radius:8px;font-weight:700;width:max-content;max-width:calc(100% - 32px)}
+.no3d #stage{display:none} .no3d #avatar{width:130px;height:130px}
+
+#modal{position:absolute;inset:0;background:rgba(5,7,28,.78);overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));z-index:5}
+#modal.results{background:rgba(5,7,28,.45)}
+.sheet{max-width:780px;margin:0 auto;background:#10163f;border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sheet header{display:flex;justify-content:space-between;gap:12px;align-items:center} .sheet h2{font-size:26px} .sheet p{margin:0;max-width:68ch} .sheet h3{font-size:17px;margin-top:6px} .sheet ul{margin:0;padding-left:20px;color:var(--mut)}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;text-align:center}
+.ring svg{width:110px;max-width:100%} .ring .trk,.ring .val{fill:none;stroke-width:10} .ring .trk{stroke:#27305f} .ring .val{transform:rotate(-90deg);transform-origin:50px 50px;stroke-linecap:round;animation:fill 1.4s ease-out} @keyframes fill{from{stroke-dasharray:0 264}}
+.ring text{fill:var(--ink);font:700 22px var(--d);text-anchor:middle} .ring span{display:block;font-size:12px;color:var(--mut)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px} .facts div{background:#1b2357;border-radius:10px;padding:10px;display:grid} .facts span{font-size:12px;color:var(--mut)} .facts b{font:700 24px var(--d)}
+.chart{width:100%} .chart text{fill:var(--mut);font-size:11px} .chart .grid{stroke:#2a3366}
+.legend{display:flex;gap:16px;font-size:12px;flex-wrap:wrap} .legend span::before{content:"";display:inline-block;width:10px;height:10px;background:var(--c);border-radius:2px;margin-right:6px}
+.log{display:flex;gap:10px} .log b{min-width:32px} .log.good b{color:var(--good)} .log.part b{color:var(--part)} .log.bad b{color:var(--bad)}
+.axes{display:grid;gap:14px} .axis{display:grid;grid-template-columns:minmax(0,120px) 1fr minmax(0,120px);gap:10px;align-items:center;font-size:13px;font-weight:700} .axis span:last-of-type{text-align:right}
+.axis div{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--bad),#4a5390,var(--good));position:relative} .axis i{position:absolute;top:-5px;left:var(--to);width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;animation:slide 1.8s cubic-bezier(.3,.7,.2,1)} @keyframes slide{from{left:4%}}
+.axis small{grid-column:1/-1;text-align:center;font-weight:400;color:var(--mut)}
+.core{font:700 19px var(--d);background:#241a5e;border-radius:10px;padding:14px;text-align:center;max-width:none!important}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px} .cols section{background:#171f50;border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start} .cols h3{margin:0} .cols p{font-size:13px;color:var(--mut)}
+.cols button{text-align:left} .cols button.on{background:var(--vio)}
+.demo{display:flex;gap:14px;align-items:center;background:#241a5e;border-radius:12px;padding:14px} .demo .face{width:104px;height:104px;flex:none} .demo svg{width:100%;height:100%;border-radius:50%;animation:bob 1.6s ease-in-out infinite} .demo.angry svg,.demo.frustrated svg{animation:shake .5s 3} .demo.excited svg{animation:bob .6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}} @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.score{text-align:center;display:grid} .score b{font:700 68px/1 var(--d);color:var(--vio2)} .score em{font:700 22px var(--d);font-style:normal}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px} .badges div{background:#241a5e;border-radius:10px;padding:10px;display:grid} .badges span{font-size:12px;color:var(--mut)}
+#c-canvas{width:100%;height:auto;border-radius:8px} input,select{font:15px var(--f);background:#1b2357;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0;width:100%}
+.voices{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:8px;align-items:center}
+
+@media (max-width:900px){
+  #stats{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:8px} .meter span{flex-direction:column;gap:0} #stats .who{grid-column:1/-1;grid-auto-flow:column;justify-content:space-between}
+  #tools{width:100%;justify-content:flex-end} #tools button{padding:5px 8px;font-size:12px}
+  #card .row{bottom:-16px} #choices,#card{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));right:16px;left:16px;width:auto;max-height:58%}
+  body.deciding #dialog{display:none}
+  #mission{top:auto;bottom:104px;left:16px;right:16px;max-width:none;grid-template-columns:1fr auto;align-items:center} #mission small{grid-column:1} #mission button{grid-column:2;grid-row:1/3}
+  body.talking #mission{display:none} body.talking #nav{top:170px}
+  #nav button{font-size:12px;padding:7px 9px} #skip{top:150px}
+  #line{font-size:15px} #avatar{width:52px;height:52px} #role{display:block;margin:0}
+}
+@media (max-height:520px) and (min-width:700px){ #choices,#card{top:74px;max-height:calc(100% - 86px)} #avatar{display:none} #line{font-size:14px} #mission{top:74px} }
+@media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;transition-duration:.01s!important} }
+</style>
+<div id="app">
+  <canvas id="stage" aria-label="3D view of Nova Tech"></canvas>
+  <div id="fade"></div>
+  <div id="titlecard" hidden><h1>The Manager's Challenge</h1><p>The Motivation Mission</p></div>
+  <div id="hud" hidden>
+    <div id="stats">
+      <div class="who"><span id="h-level">Intro</span><span id="h-score">0 pts</span></div>
+      <div class="meter" id="m-sat" style="--c:#8f6bff"><span>Satisfaction <b></b></span><div><i></i></div></div>
+      <div class="meter" id="m-prod" style="--c:#38c8a0"><span>Productivity <b></b></span><div><i></i></div></div>
+      <div class="meter" id="m-mot" style="--c:#ffb648"><span>Motivation <b></b></span><div><i></i></div></div>
+      <div class="meter" id="m-perf" style="--c:#54a8ff"><span>Company <b></b></span><div><i></i></div></div>
+    </div>
+    <div id="tools"><button id="b-dash">Dashboard</button><button id="b-theory">Theory</button><button id="b-sound" aria-pressed="true">Sound on</button><button id="b-menu">Menu</button></div>
+  </div>
+  <button id="skip" hidden>Skip intro</button>
+  <div id="mission" hidden></div>
+  <nav id="nav" hidden aria-label="Office locations"></nav>
+  <div id="dialog" hidden aria-live="polite"><div id="avatar"></div><div class="body"><span id="who"></span><span id="role"></span><p id="line"></p><div class="row"><button id="b-replay">Replay voice</button><button id="b-next">Next</button></div></div></div>
+  <div id="choices" hidden></div>
+  <div id="card" hidden></div>
+  <div id="start"><div>
+    <h1>The Manager's Challenge<span>The Motivation Mission</span></h1>
+    <p>Nova Tech has 30 employees, falling productivity and people ready to leave. You are Alex, the new HR and Operations Manager. Five decisions will show what Herzberg's Two-Factor Theory means in practice.</p>
+    <div id="load"><div><i></i></div><span class="muted">Loading</span></div>
+    <div class="row" id="startbtns" hidden><button class="primary" id="begin">Start the mission</button><button id="voicetest">Test voice</button><button id="start-theory">Theory</button><button id="quality"></button></div>
+    <p class="muted">Turn your volume up. Voices come from your browser; Chrome and Edge work well.</p>
+  </div></div>
+  <div id="toast" hidden></div>
+  <div id="modal" hidden></div>
+</div>
+<script>
+/* ===== Mini 3D engine (WebGL 1): meshes, sun + sky light, soft shadows, fog, textures ===== */
+const E = (() => {
+  const M = {
+    ident: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
+    mul(o, a, b) {
+      for (let c = 0; c < 4; c++) {
+        const x = b[c*4], y = b[c*4+1], z = b[c*4+2], w = b[c*4+3];
+        for (let r = 0; r < 4; r++) o[c*4+r] = a[r]*x + a[4+r]*y + a[8+r]*z + a[12+r]*w;
+      }
+      return o;
+    },
+    compose(o, p, r, s) { /* T * Ry * Rx * Rz * S */
+      const cx = Math.cos(r[0]), sx = Math.sin(r[0]), cy = Math.cos(r[1]), sy = Math.sin(r[1]), cz = Math.cos(r[2]), sz = Math.sin(r[2]);
+      o[0] = (cy*cz + sy*sx*sz)*s[0]; o[1] = cx*sz*s[0]; o[2] = (-sy*cz + cy*sx*sz)*s[0]; o[3] = 0;
+      o[4] = (-cy*sz + sy*sx*cz)*s[1]; o[5] = cx*cz*s[1]; o[6] = (sy*sz + cy*sx*cz)*s[1]; o[7] = 0;
+      o[8] = sy*cx*s[2]; o[9] = -sx*s[2]; o[10] = cy*cx*s[2]; o[11] = 0;
+      o[12] = p[0]; o[13] = p[1]; o[14] = p[2]; o[15] = 1;
+      return o;
+    },
+    persp(fov, asp, n, f) {
+      const t = 1/Math.tan(fov/2), o = new Float32Array(16);
+      o[0] = t/asp; o[5] = t; o[10] = (f+n)/(n-f); o[11] = -1; o[14] = 2*f*n/(n-f);
+      return o;
+    },
+    ortho(h, n, f) {
+      const o = M.ident(); o[0] = 1/h; o[5] = 1/h; o[10] = -2/(f-n); o[14] = -(f+n)/(f-n); return o;
+    },
+    look(eye, tgt) {
+      let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2];
+      let l = Math.hypot(zx,zy,zz) || 1; zx/=l; zy/=l; zz/=l;
+      let xx = zz, xz = -zx; l = Math.hypot(xx,xz) || 1; xx/=l; xz/=l;
+      const yx = zy*xz, yy = zz*xx - zx*xz, yz = -zy*xx;
+      return new Float32Array([xx,yx,zx,0, 0,yy,zy,0, xz,yz,zz,0,
+        -(xx*eye[0]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+    },
+    normal(o, m) { /* cofactor matrix = inverse transpose up to scale */
+      const a=m[0],b=m[1],c=m[2],d=m[4],e=m[5],f=m[6],g=m[8],h=m[9],i=m[10];
+      o[0]=e*i-f*h; o[1]=f*g-d*i; o[2]=d*h-e*g;
+      o[3]=c*h-b*i; o[4]=a*i-c*g; o[5]=b*g-a*h;
+      o[6]=b*f-c*e; o[7]=c*d-a*f; o[8]=a*e-b*d;
+      return o;
+    }
+  };
+
+  let gl, canvas, prog, sprog, shadowFB, shadowTex, U = {}, SU = {}, lite = false;
+  const SHADOW = 2048, geoCache = {};
+
+  const VS = `attribute vec3 aP, aN; attribute vec2 aT;
+  uniform mat4 uM, uVP, uLVP; uniform mat3 uNM; uniform vec2 uUV;
+  varying vec3 vN, vW; varying vec2 vT; varying vec4 vL;
+  void main(){ vec4 w = uM*vec4(aP,1.); vW = w.xyz; vN = uNM*aN; vT = aT*uUV; vL = uLVP*w; gl_Position = uVP*w; }`;
+  const FS = `precision mediump float;
+  varying vec3 vN, vW; varying vec2 vT; varying vec4 vL;
+  uniform vec3 uColor, uSun, uSunDir, uSky, uGround, uFog, uCam; uniform vec2 uFogR;
+  uniform float uEmis, uAlpha, uTexOn, uShadowOn, uSpec; uniform sampler2D uTex, uShadow;
+  float depthAt(vec2 p){ return dot(texture2D(uShadow,p), vec4(1.,1./255.,1./65025.,1./16581375.)); }
+  void main(){
+    vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
+    vec3 base = uColor; if(uTexOn>.5) base *= texture2D(uTex, vT).rgb;
+    float sh = 1.;
+    vec3 p = vL.xyz/vL.w*.5+.5;
+    if(uShadowOn>.5 && p.x>0. && p.x<1. && p.y>0. && p.y<1. && p.z<1.){
+      sh = 0.;
+      for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
+        sh += step(p.z-.0022, depthAt(p.xy + vec2(float(i),float(j))/1600.));
+      sh /= 9.;
+    }
+    float d = max(dot(n,uSunDir),0.);
+    vec3 amb = mix(uGround, uSky, n.y*.5+.5);
+    vec3 v = normalize(uCam-vW);
+    float spec = pow(max(dot(n, normalize(uSunDir+v)),0.), 40.)*uSpec*sh;
+    float rim = pow(1.-max(dot(n,v),0.),3.)*.12;
+    vec3 col = base*(amb + uSun*d*sh) + spec + rim*uSky;
+    col = mix(col, base, uEmis);
+    float f = clamp((length(uCam-vW)-uFogR.x)/(uFogR.y-uFogR.x),0.,1.);
+    col = mix(col, uFog, f);
+    gl_FragColor = vec4(col, uAlpha);
+  }`;
+  const SVS = `attribute vec3 aP; uniform mat4 uM, uLVP; void main(){ gl_Position = uLVP*uM*vec4(aP,1.); }`;
+  const SFS = `precision highp float; void main(){ vec4 e = fract(vec4(1.,255.,65025.,16581375.)*gl_FragCoord.z); e -= e.yzww*vec4(1./255.,1./255.,1./255.,0.); gl_FragColor = e; }`;
+
+  function compile(vs, fs) {
+    const p = gl.createProgram();
+    [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].forEach(([t,src]) => {
+      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    });
+    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aT');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  function init(c) {
+    canvas = c;
+    gl = c.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
+    if (!gl) throw new Error('WebGL unavailable');
+    prog = compile(VS, FS); sprog = compile(SVS, SFS);
+    'uM uVP uLVP uNM uUV uColor uSun uSunDir uSky uGround uFog uCam uFogR uEmis uAlpha uTexOn uShadowOn uSpec uTex uShadow'.split(' ')
+      .forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    SU.uM = gl.getUniformLocation(sprog, 'uM'); SU.uLVP = gl.getUniformLocation(sprog, 'uLVP');
+    shadowTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW, SHADOW, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+    shadowFB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+    const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW, SHADOW);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enableVertexAttribArray(0);
+  }
+
+  function upload(P, N, T, I) {
+    const buf = (data, target) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
+    return { p: buf(new Float32Array(P), gl.ARRAY_BUFFER), n: buf(new Float32Array(N), gl.ARRAY_BUFFER), t: buf(new Float32Array(T), gl.ARRAY_BUFFER),
+      i: buf(new Uint16Array(I), gl.ELEMENT_ARRAY_BUFFER), count: I.length };
+  }
+  function boxGeo() {
+    const P=[],N=[],T=[],I=[];
+    [[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].forEach(n => {
+      const u = n[1] ? [1,0,0] : [n[2],0,-n[0]];
+      const v = [n[1]*u[2]-n[2]*u[1], n[2]*u[0]-n[0]*u[2], n[0]*u[1]-n[1]*u[0]];
+      const base = P.length/3;
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b]) => {
+        for (let k=0;k<3;k++) P.push((n[k]+u[k]*a+v[k]*b)*.5);
+        N.push(...n); T.push((a+1)/2,(b+1)/2);
+      });
+      I.push(base,base+1,base+2, base,base+2,base+3);
+    });
+    return upload(P,N,T,I);
+  }
+  function sphereGeo(seg, ring, maxPhi) { /* unit diameter; maxPhi < PI gives a cap */
+    const P=[],N=[],T=[],I=[];
+    for (let j=0;j<=ring;j++) for (let i=0;i<=seg;i++) {
+      const phi = j/ring*maxPhi, th = i/seg*Math.PI*2;
+      const x = Math.sin(phi)*Math.sin(th), y = Math.cos(phi), z = Math.sin(phi)*Math.cos(th);
+      P.push(x*.5,y*.5,z*.5); N.push(x,y,z); T.push(i/seg, 1-j/ring);
+    }
+    for (let j=0;j<ring;j++) for (let i=0;i<seg;i++) {
+      const a = j*(seg+1)+i, b = a+seg+1;
+      I.push(a,b,a+1, b,b+1,a+1);
+    }
+    return upload(P,N,T,I);
+  }
+  function cylGeo(top, seg) { /* bottom diameter 1, top diameter `top`, height 1 */
+    const P=[],N=[],T=[],I=[];
+    for (let i=0;i<=seg;i++) {
+      const th = i/seg*Math.PI*2, s = Math.sin(th), c = Math.cos(th), ny = (1-top)*.5;
+      const l = Math.hypot(1,ny);
+      P.push(s*.5,-.5,c*.5, s*.5*top,.5,c*.5*top); N.push(s/l,ny/l,c/l, s/l,ny/l,c/l); T.push(i/seg,0, i/seg,1);
+    }
+    for (let i=0;i<seg;i++) { const a=i*2; I.push(a,a+2,a+1, a+2,a+3,a+1); }
+    [[.5,top,1],[-.5,1,-1]].forEach(([y,r,ny]) => {
+      const c = P.length/3; P.push(0,y,0); N.push(0,ny,0); T.push(.5,.5);
+      for (let i=0;i<=seg;i++) { const th=i/seg*Math.PI*2; P.push(Math.sin(th)*.5*r,y,Math.cos(th)*.5*r); N.push(0,ny,0); T.push(.5,.5); }
+      for (let i=0;i<seg;i++) ny>0 ? I.push(c,c+1+i,c+2+i) : I.push(c,c+2+i,c+1+i);
+    });
+    return upload(P,N,T,I);
+  }
+  function geo(type, arg) {
+    const key = type + (arg === undefined ? '' : arg);
+    return geoCache[key] || (geoCache[key] =
+      type === 'box' ? boxGeo() : type === 'sph' ? sphereGeo(20, 14, Math.PI) :
+      type === 'cap' ? sphereGeo(20, 10, arg) : cylGeo(arg, 18));
+  }
+
+  class Node {
+    constructor(o = {}) {
+      this.pos = [0,0,0]; this.rot = [0,0,0]; this.scl = [1,1,1]; this.kids = []; this.visible = true;
+      this.geo = null; this.color = [1,1,1]; this.emis = 0; this.alpha = 1; this.tex = null; this.uv = [1,1]; this.spec = .08; this.cast = true;
+      this.m = M.ident(); this.nm = new Float32Array(9);
+      Object.assign(this, o);
+    }
+    add(...n) { this.kids.push(...n); return n[0]; }
+  }
+  const rgb = h => typeof h === 'string' ? [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255) : h;
+  function mesh(type, color, size, pos, opts = {}, arg) {
+    return new Node(Object.assign({ geo: geo(type, arg), color: rgb(color), scl: size.slice(), pos: pos.slice() }, opts));
+  }
+  const group = (pos = [0,0,0]) => new Node({ pos: pos.slice() });
+  const box = (c,s,p,o) => mesh('box',c,s,p,o);
+  const sph = (c,s,p,o) => mesh('sph',c,s,p,o);
+  const cyl = (c,s,p,o,top=1) => mesh('cyl',c,s,p,o,top);
+  const cap = (c,s,p,o,phi=1.6) => mesh('cap',c,s,p,o,phi);
+
+  function texture(w, h, draw, repeat = true) {
+    const src = document.createElement('canvas'); src.width = w; src.height = h; draw(src.getContext('2d'), w, h);
+    const pot = v => Math.pow(2, Math.ceil(Math.log2(v)));
+    const c = document.createElement('canvas'); c.width = pot(w); c.height = pot(h); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const wr = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wr);
+    return t;
+  }
+
+  const opaque = [], clear = [];
+  function collect(node, parent) {
+    if (!node.visible) return;
+    M.compose(node.m, node.pos, node.rot, node.scl);
+    if (parent) M.mul(node.m, parent, node.m.slice());
+    if (node.geo) (node.alpha < 1 ? clear : opaque).push(node);
+    for (const k of node.kids) collect(k, node.m);
+  }
+  function bindGeo(g, full) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+    if (full) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.t); gl.vertexAttribPointer(2,2,gl.FLOAT,false,0,0);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+  }
+
+  /* view = {eye, tgt, fov, shift:[x,y], env:{sun,sunDir,sky,ground,fog,fogR}, shadowAt, shadowSize} */
+  function render(root, view) {
+    const dpr = lite ? Math.min(1, devicePixelRatio) * .75 : Math.min(2, devicePixelRatio);
+    const w = Math.max(1, Math.round(canvas.clientWidth*dpr)), h = Math.max(1, Math.round(canvas.clientHeight*dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    opaque.length = clear.length = 0; collect(root, null);
+    const env = view.env, l = Math.hypot(...env.sunDir), sd = env.sunDir.map(v => v/l), at = view.shadowAt || view.tgt;
+    const S = view.shadowSize || 8;
+    const lvp = M.mul(M.ident(), M.ortho(S, 1, 60), M.look([at[0]+sd[0]*25, at[1]+sd[1]*25, at[2]+sd[2]*25], at));
+    gl.enable(gl.DEPTH_TEST);
+    if (!lite) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB); gl.viewport(0,0,SHADOW,SHADOW);
+      gl.clearColor(1,1,1,1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(sprog); gl.disable(gl.BLEND); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+      gl.uniformMatrix4fv(SU.uLVP, false, lvp);
+      for (const n of opaque) if (n.cast) { bindGeo(n.geo); gl.uniformMatrix4fv(SU.uM, false, n.m); gl.drawElements(gl.TRIANGLES, n.geo.count, gl.UNSIGNED_SHORT, 0); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+    const P = M.persp(view.fov, w/h, .1, 400);
+    P[8] = view.shift[0]; P[9] = -view.shift[1];
+    gl.uniformMatrix4fv(U.uVP, false, M.mul(M.ident(), P, M.look(view.eye, view.tgt)));
+    gl.uniformMatrix4fv(U.uLVP, false, lvp);
+    gl.uniform3fv(U.uSun, env.sun); gl.uniform3fv(U.uSunDir, sd); gl.uniform3fv(U.uSky, env.sky); gl.uniform3fv(U.uGround, env.ground);
+    gl.uniform3fv(U.uFog, env.fog); gl.uniform2fv(U.uFogR, env.fogR); gl.uniform3fv(U.uCam, view.eye);
+    gl.uniform1f(U.uShadowOn, lite ? 0 : 1); gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uShadow, 1);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE0);
+    const draw = n => {
+      bindGeo(n.geo, true);
+      gl.uniformMatrix4fv(U.uM, false, n.m); gl.uniformMatrix3fv(U.uNM, false, M.normal(n.nm, n.m));
+      gl.uniform3fv(U.uColor, n.color); gl.uniform1f(U.uEmis, n.emis); gl.uniform1f(U.uAlpha, n.alpha); gl.uniform1f(U.uSpec, n.spec);
+      gl.uniform2fv(U.uUV, n.uv); gl.uniform1f(U.uTexOn, n.tex ? 1 : 0); if (n.tex) gl.bindTexture(gl.TEXTURE_2D, n.tex);
+      gl.drawElements(gl.TRIANGLES, n.geo.count, gl.UNSIGNED_SHORT, 0);
+    };
+    opaque.forEach(draw);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false); clear.forEach(draw); gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+
+  return { init, render, Node, group, box, sph, cyl, cap, texture, rgb, setLite: v => lite = v, isLite: () => lite };
+})();
+/* ===== Characters ===== */
+const EXPR = {
+  neutral:    { curve: .10, tilt: 0,    brow: 0,     eye: 1,    pitch: 0,   slump: 0 },
+  happy:      { curve: .95, tilt: -.06, brow: .010,  eye: .9,   pitch: -.04, slump: 0 },
+  excited:    { curve: 1.0, tilt: -.10, brow: .028,  eye: 1.25, pitch: -.10, slump: -.03, open: .35 },
+  sad:        { curve: -.8, tilt: -.38, brow: .004,  eye: .72,  pitch: .22, slump: .16 },
+  worried:    { curve: -.45,tilt: -.30, brow: .018,  eye: 1.05, pitch: .08, slump: .07 },
+  angry:      { curve: -.6, tilt: .42,  brow: -.012, eye: .8,   pitch: .05, slump: 0 },
+  frustrated: { curve: -.55,tilt: .25,  brow: -.006, eye: .75,  pitch: .12, slump: .08 }
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+class Person {
+  constructor(o) {
+    const C = this.o = Object.assign({ skin: '#e9b896', hair: '#2b1b14', top: '#1d2f5f', pants: '#1b2038', shirt: '#f4f6fb', style: 'short', female: false, tie: null, jacket: true, h: 1 }, o);
+    const { group, box, sph, cyl, cap } = E;
+    const root = this.root = group(); root.scl = [C.h, C.h, C.h];
+    const hips = this.hips = root.add(group([0, .92, 0]));
+    const w = C.female ? .34 : .41;
+    hips.add(cyl(C.pants, [w*.86, .16, .23], [0, 0, 0]));
+    const torso = this.torso = hips.add(group([0, .05, 0]));
+    torso.add(cyl(C.top, [w*(C.female ? .84 : .80), .52, .23], [0, .27, 0], {}, C.female ? 1.2 : 1.3));
+    torso.add(sph(C.top, [w*1.08, .17, .27], [0, .50, 0]));
+    if (C.jacket) {
+      torso.add(box(C.shirt, [.095, .25, .012], [0, .42, .136], { rot: [-.07,0,0] }));
+      [-1,1].forEach(s => torso.add(box(C.top, [.045, .27, .025], [s*.065, .42, .14], { rot: [-.07, 0, s*.26] })));
+      if (C.tie) torso.add(box(C.tie, [.038, .23, .012], [0, .40, .148], { rot: [-.07,0,0] }));
+    }
+    const neck = torso.add(group([0, .56, 0]));
+    neck.add(cyl(C.skin, [.092, .10, .092], [0, .03, 0]));
+    const head = this.head = neck.add(group([0, .21, 0])); head.scl = [1.13, 1.13, 1.13];
+    head.add(sph(C.skin, [.30, .35, .30], [0, 0, 0], { spec: .03 }));
+    [-1,1].forEach(s => head.add(sph(C.skin, [.04, .075, .05], [s*.15, -.01, 0])));
+    head.add(sph(C.skin, [.042, .055, .048], [0, -.025, .148], { spec: .03 }));
+    /* eyes and brows */
+    this.eyes = []; this.brows = [];
+    [-1,1].forEach(s => {
+      const eye = head.add(group([s*.057, .022, .136]));
+      eye.add(sph('#ffffff', [.052, .038, .028], [0,0,0], { emis: .25, cast: false }));
+      eye.add(sph(C.eyeColor || '#3b2415', [.024, .028, .014], [0, 0, .013], { emis: .2, cast: false }));
+      eye.add(sph('#ffffff', [.007, .007, .006], [.005, .006, .020], { emis: 1, cast: false }));
+      this.eyes.push(eye);
+      this.brows.push(head.add(box(C.brow || C.hair, [.062, .013, .016], [s*.058, .068, .149], { cast: false })));
+    });
+    /* mouth: two lips made of short segments, with a dark opening between them */
+    this.inner = head.add(sph('#4a1520', [.07, .001, .02], [0, -.085, .134], { cast: false }));
+    this.lips = [0,1].map(() => Array.from({ length: 7 }, () => head.add(box(C.female ? '#b9475a' : '#9a4d47', [.018, .012, .014], [0,0,0], { cast: false }))));
+    /* hair */
+    const hc = C.hair;
+    head.add(cap(hc, [.325, .37, .325], [0, .012, -.008], { rot: [-.42, 0, 0] }, C.style === 'short' ? 1.38 : 1.52));
+    if (C.style === 'short') head.add(sph(hc, [.20, .075, .12], [.02, .148, .085], { rot: [.15,0,-.12] }));
+    if (C.style === 'long') {
+      head.add(sph(hc, [.31, .40, .16], [0, -.09, -.095]));
+      [-1,1].forEach(s => head.add(sph(hc, [.075, .34, .13], [s*.145, -.07, -.02])));
+    }
+    if (C.style === 'bun') { head.add(sph(hc, [.14,.14,.14], [0, .10, -.17])); head.add(sph(hc, [.27,.24,.14], [0,-.01,-.09])); }
+    if (C.style === 'pony') { head.add(sph(hc, [.10,.10,.10], [0, .09, -.165])); head.add(sph(hc, [.10,.34,.11], [0, -.08, -.20], { rot: [.3,0,0] })); }
+    if (C.glasses) [-1,1].forEach(s => {
+      [[0,.027,.075,.007],[0,-.027,.075,.007],[-.037,0,.007,.06],[.037,0,.007,.06]].forEach(([x,y,bw,bh]) =>
+        head.add(box('#20242e', [bw,bh,.007], [s*.057+x, .022+y, .162], { cast: false })));
+    });
+    if (C.beard) head.add(sph(C.hair, [.2,.09,.11], [0,-.13,.085]));
+    /* arms and legs */
+    this.arms = [-1,1].map(s => {
+      const sh = torso.add(group([s*(w*.56), .48, 0]));
+      sh.add(sph(C.top, [.115,.115,.115], [0,0,0]));
+      sh.add(cyl(C.top, [.09,.29,.09], [0,-.14,0], {}, 1.15));
+      const el = sh.add(group([0,-.28,0]));
+      el.add(sph(C.top, [.082,.082,.082], [0,0,0]));
+      el.add(cyl(C.top, [.07,.25,.07], [0,-.12,0], {}, 1.15));
+      el.add(sph(C.skin, [.072,.095,.052], [0,-.285,0]));
+      return { sh, el, s };
+    });
+    this.legs = [-1,1].map(s => {
+      const hp = hips.add(group([s*.095, -.03, 0]));
+      hp.add(cyl(C.pants, [.12,.43,.13], [0,-.22,0], {}, 1.2));
+      const kn = hp.add(group([0,-.44,0]));
+      kn.add(sph(C.pants, [.115,.115,.115], [0,0,0]));
+      kn.add(cyl(C.pants, [.095,.43,.095], [0,-.21,0], {}, 1.15));
+      kn.add(box('#15141a', [.12,.07,.23], [0,-.42,.05], { spec: .3 }));
+      return { hp, kn };
+    });
+    this.expr = 'neutral'; this.cur = Object.assign({ open: 0 }, EXPR.neutral);
+    this.gesture = 'idle'; this.talking = false; this.sitting = false; this.walk = null; this.yaw = 0; this.lookYaw = 0;
+    this.seed = Math.random()*10; this.mouth = 0;
+    this.j = { a: [[0,0,0],[0,0,0]], e: [0,0] };
+  }
+  place(x, z, yaw = 0, sitting = false) {
+    this.root.pos = [x, 0, z]; this.yaw = yaw; this.root.rot = [0, yaw, 0]; this.sitting = sitting; this.walk = null; return this;
+  }
+  walkTo(x, z, yawEnd = 0, speed = 1.5) { this.sitting = false; this.walk = { x, z, yawEnd, speed }; }
+  set(expr, gesture) { if (expr) this.expr = expr; if (gesture) this.gesture = gesture; return this; }
+  update(t, dt) {
+    if (!this.root.visible) return;
+    const k = 1 - Math.exp(-dt*7), X = EXPR[this.expr] || EXPR.neutral, c = this.cur, p = t + this.seed;
+    for (const key of ['curve','tilt','brow','eye','pitch','slump','open']) c[key] = lerp(c[key], X[key] || 0, k);
+    let walking = 0;
+    if (this.walk) {
+      const W = this.walk, dx = W.x - this.root.pos[0], dz = W.z - this.root.pos[2], d = Math.hypot(dx, dz);
+      if (d < .04) { this.yaw = W.yawEnd; this.walk = null; }
+      else {
+        const st = Math.min(d, W.speed*dt); this.root.pos[0] += dx/d*st; this.root.pos[2] += dz/d*st;
+        this.yaw = Math.atan2(dx, dz); walking = 1;
+      }
+    }
+    let dy = this.yaw - this.root.rot[1]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.root.rot[1] += dy*Math.min(1, dt*8);
+
+    /* arm targets: [shoulder x, shoulder y, shoulder z], elbow x ; index 0 is the -x arm */
+    let a = [[0,0,-.09],[0,0,.09]], e = [-.14,-.14], bob = 0, lean = c.slump;
+    const g = this.gesture;
+    if (g === 'talk') {
+      const q = this.talking ? 1 : .25;
+      a = [[-.20 - .12*q*Math.sin(p*2.1), 0, -.16], [-.35 - .28*q*Math.sin(p*2.7), 0, .18]];
+      e = [-.7 - .25*q*Math.sin(p*3.3), -1.0 - .4*q*Math.sin(p*2.3+1)];
+    } else if (g === 'type') {
+      a = [[-.55,0,-.1],[-.55,0,.1]]; e = [-1.0 + .09*Math.sin(p*13), -1.0 + .09*Math.sin(p*11+2)];
+    } else if (g === 'crossed') {
+      a = [[-.28,.55,-.13],[-.36,-.55,.13]]; e = [-1.85,-1.75];
+    } else if (g === 'upset') {
+      a = [[-.15,0,-.5 - .1*Math.sin(p*3)],[-.15,0,.5 + .1*Math.sin(p*3)]]; e = [-.95,-.95];
+    } else if (g === 'think') {
+      a = [[-.3,.5,-.1],[-.55,-.45,.12]]; e = [-1.5,-2.2];
+    } else if (g === 'cheer') {
+      const s = Math.sin(p*7);
+      a = [[-.2,0,-2.55 - .2*s],[-.2,0,2.55 + .2*s]]; e = [-.35,-.35]; bob = Math.abs(Math.sin(p*5))*.11;
+    } else if (g === 'clap') {
+      const s = Math.abs(Math.sin(p*9));
+      a = [[-.85,.35 + .25*s,-.12],[-.85,-.35 - .25*s,.12]]; e = [-1.1,-1.1];
+    } else if (g === 'wave') {
+      a = [[0,0,-.09],[-.3,0,2.3]]; e = [-.14,-.8 + .5*Math.sin(p*8)];
+    }
+    if (walking) { const s = Math.sin(t*8); a = [[s*.45,0,-.08],[-s*.45,0,.08]]; e = [-.3,-.3]; bob = Math.abs(Math.cos(t*8))*.035; }
+    this.arms.forEach((arm, i) => {
+      for (let n = 0; n < 3; n++) arm.sh.rot[n] = lerp(arm.sh.rot[n], a[i][n], k);
+      arm.el.rot[0] = lerp(arm.el.rot[0], e[i], k);
+    });
+    this.legs.forEach((leg, i) => {
+      const s = Math.sin(t*8 + i*Math.PI);
+      const hx = walking ? s*.55 : this.sitting ? -1.5 : 0, kx = walking ? Math.max(0, -Math.cos(t*8 + i*Math.PI))*.9 : this.sitting ? 1.5 : 0;
+      leg.hp.rot[0] = lerp(leg.hp.rot[0], hx, k); leg.kn.rot[0] = lerp(leg.kn.rot[0], kx, k);
+    });
+    this.hips.pos[1] = lerp(this.hips.pos[1], this.sitting ? .60 : .92, k) + 0;
+    this.root.pos[1] = bob;
+    this.torso.rot[0] = lerp(this.torso.rot[0], lean, k);
+    this.torso.scl[1] = 1 + Math.sin(p*1.8)*.006;
+    const nod = this.talking ? Math.sin(p*4.6)*.035 : 0;
+    this.head.rot[0] = c.pitch - lean*.5 + nod;
+    this.head.rot[1] = lerp(this.head.rot[1], this.lookYaw + Math.sin(p*.6)*.06, k*.5);
+    this.head.rot[2] = Math.sin(p*.9)*.025;
+    /* face */
+    const blink = (p % 3.7) < .12 ? .12 : 1;
+    this.eyes.forEach(eye => eye.scl[1] = c.eye*blink);
+    this.brows.forEach((b, i) => { const s = i ? 1 : -1; b.pos[1] = .068 + c.brow; b.rot[2] = s*c.tilt; });
+    const target = this.talking ? Math.max(0, .5 + .5*Math.sin(t*17 + this.seed) * Math.sin(t*6.3)) : 0;
+    this.mouth = lerp(this.mouth, target, 1 - Math.exp(-dt*22));
+    const open = Math.max(this.mouth, c.open);
+    const half = .042 + c.curve*.008;
+    this.lips.forEach((lip, li) => lip.forEach((seg, i) => {
+      const u = (i - 3)/3, arch = 1 - u*u;
+      seg.pos[0] = u*half;
+      seg.pos[1] = -.088 + c.curve*.026*(u*u - .4) + (li ? -open*.038*arch - .004 : open*.008*arch + .004);
+      seg.pos[2] = .146 - u*u*.014;
+      seg.rot[2] = Math.atan(c.curve*.026*2*u/half); seg.rot[1] = u*.45;
+    }));
+    this.inner.pos[1] = -.088 - open*.015 - c.curve*.008; this.inner.scl[1] = .001 + open*.045; this.inner.scl[0] = half*1.7;
+  }
+}
+
+const CAST = {
+  alex:     { name: 'Alex',        role: 'HR & Operations Manager', o: { top: '#1c2f6b', pants: '#17244f', tie: '#7c4dff', hair: '#2a1a12', skin: '#d9a07a', h: 1.02 } },
+  sarah:    { name: 'Sarah',       role: 'Accounts executive',      o: { female: true, style: 'long', top: '#8d3f6b', pants: '#232a45', hair: '#4a2414', skin: '#efc1a0', h: .96 } },
+  david:    { name: 'David',       role: 'Team leader',             o: { top: '#2f6f6a', pants: '#2b2f3a', hair: '#3a3a40', skin: '#a86f4c', glasses: true, beard: true, jacket: false, h: 1.04 } },
+  emma:     { name: 'Emma',        role: 'Junior designer',         o: { female: true, style: 'pony', top: '#d9973b', pants: '#2a3152', hair: '#8a4b1f', skin: '#f2cbab', jacket: false, h: .95 } },
+  williams: { name: 'Mr. Williams',role: 'Chief Executive Officer', o: { top: '#23252e', pants: '#1b1d24', tie: '#b3243b', hair: '#c9ccd4', brow: '#9a9ea8', skin: '#e3b08c', glasses: true, h: 1.05 } }
+};
+
+/* ===== Sets: city and office ===== */
+const ROOMS = { reception: -20, work: -10, meeting: 0, cabin: 10, board: 20 };
+const ROOM_NAMES = { reception: 'Reception', work: 'Workstations', meeting: 'Meeting room', cabin: "Manager's cabin", board: 'CEO boardroom' };
+
+function labelTex(w, h, bg, lines) {
+  return E.texture(w, h, g => {
+    g.fillStyle = bg; g.fillRect(0,0,w,h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach(([txt, y, size, color]) => { g.fillStyle = color; g.font = `700 ${size}px "Space Grotesk", Arial, sans-serif`; g.fillText(txt, w/2, y*h, w*.94); });
+  }, false);
+}
+const rnd = (() => { let s = 7; return () => (s = (s*16807) % 2147483647) / 2147483647; })();
+const sign = (tex, w, h, pos, o = {}) => E.box('#ffffff', [w, h, .03], pos, Object.assign({ tex, emis: .9, cast: false }, o));
+
+function buildCity(lite) {
+  const { group, box } = E, city = group();
+  const win = (base, lit) => E.texture(128, 128, g => {
+    g.fillStyle = base; g.fillRect(0,0,128,128);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = rnd() < .38 ? lit[(rnd()*lit.length)|0] : '#18224a'; g.fillRect(x*16+3, y*16+4, 10, 9); }
+  });
+  const texes = [win('#0e1636', ['#ffd98a','#fff1c4']), win('#141a40', ['#9fd8ff','#ffffff']), win('#1a1240', ['#c9a8ff','#ffd98a'])];
+  city.add(box('#0a0f26', [260, .2, 260], [0, -.1, 0], { cast: false }));
+  const n = lite ? 70 : 170;
+  for (let i = 0; i < n; i++) {
+    const x = (rnd()-.5)*120, z = (rnd()-.5)*100 - 8;
+    if (Math.abs(x) < 9 && z > -12) continue;
+    const w = 3 + rnd()*4, h = 4 + rnd()*rnd()*24, d = 3 + rnd()*4;
+    city.add(box('#ffffff', [w,h,d], [x, h/2, z], { tex: texes[i%3], uv: [w/8, h/8], emis: .72, cast: false }));
+  }
+  /* Nova Tech tower */
+  const glass = win('#241a63', ['#b79bff','#8fe3ff','#ffffff']);
+  city.add(box('#ffffff', [9, 30, 9], [0, 15, -4], { tex: glass, uv: [1.2, 4], emis: .8 }));
+  city.add(box('#ffffff', [7, 4.4, 7], [0, 32, -4], { tex: glass, uv: [1, .6], emis: .6 }));
+  city.add(box('#7c4dff', [9.6, .5, 9.6], [0, 30, -4], { emis: 1 }));
+  city.add(box('#b9c2e8', [.25, 6, .25], [0, 37, -4]));
+  city.add(sign(labelTex(512, 256, '#10173f', [['NOVA TECH', .4, 84, '#ffffff'], ['CORPORATION', .74, 40, '#b79bff']]), 8.4, 4.2, [0, 26, .65], { emis: 1 }));
+  city.add(box('#ffd98a', [3.4, 3.2, .1], [0, 1.6, .52], { emis: 1 }));
+  [-12,-6,6,12].forEach(x => city.add(box('#7c4dff', [.12,.05,60], [x*.9, .03, 30], { emis: 1, cast: false })));
+  return city;
+}
+
+function buildOffice(lite) {
+  const { group, box, sph, cyl } = E, office = group();
+  const parts = { upgrades: group(), problems: group(), monitors: [], oldStuff: null };
+  const skyline = E.texture(512, 256, g => {
+    const gr = g.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#8fb8ff'); gr.addColorStop(1,'#e9dcff'); g.fillStyle = gr; g.fillRect(0,0,512,256);
+    for (let i = 0; i < 46; i++) { const w = 20+rnd()*36, h = 30+rnd()*130; g.fillStyle = ['#6d7fc4','#8794d0','#59689f'][i%3]; g.fillRect(rnd()*500, 256-h, w, h); }
+  }, false);
+  const carpet = E.texture(128,128, g => { g.fillStyle = '#fff'; g.fillRect(0,0,128,128); for (let i=0;i<900;i++){ const v = 215+(rnd()*40|0); g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(rnd()*128,rnd()*128,2,2); } });
+  const desk = (p, x, z, chair = true, screenOn = true) => {
+    const d = p.add(group([x,0,z]));
+    d.add(box('#c9a77a', [1.6,.06,.8], [0,.74,0], { spec: .25 }));
+    [-.74,.74].forEach(sx => d.add(box('#39415f', [.06,.72,.72], [sx,.36,0])));
+    d.add(box('#171a26', [.6,.38,.04], [.34,1.08,-.18], { rot: [0,-.35,0] }));
+    const scr = d.add(box('#8fc7ff', [.55,.33,.012], [.349,1.08,-.156], { rot: [0,-.35,0], emis: screenOn ? .9 : 0, cast: false }));
+    parts.monitors.push(scr);
+    d.add(box('#2b3047', [.05,.14,.05], [.34,.83,-.2])); d.add(box('#e7e9f2', [.42,.02,.15], [-.05,.78,.16]));
+    d.add(cyl('#7c4dff', [.08,.11,.08], [-.6,.83,.1]));
+    if (chair) { d.add(box('#2a3050', [.5,.08,.48], [0,.47,-.66])); d.add(box('#2a3050', [.5,.62,.08], [0,.82,-.93])); d.add(cyl('#171a26', [.07,.45,.07], [0,.23,-.66])); }
+  };
+  const chair = (p, x, z, yaw, col = '#3a2f6e') => {
+    const c = p.add(group([x,0,z])); c.rot = [0,yaw,0];
+    c.add(box(col, [.5,.08,.46], [0,.48,0])); c.add(box(col, [.5,.7,.08], [0,.86,-.24])); c.add(cyl('#171a26', [.08,.46,.08], [0,.23,0])); c.add(cyl('#171a26', [.46,.05,.46], [0,.03,0]));
+  };
+  const plant = (p, x, z, s = 1) => {
+    const g = p.add(group([x,0,z])); g.scl = [s,s,s];
+    g.add(cyl('#d7dae6', [.34,.42,.34], [0,.21,0], {}, 1.25));
+    [[0,.72,0,.5],[.14,.95,.04,.36],[-.13,.92,-.05,.34],[0,1.12,0,.28]].forEach(([a,b,c,d]) => g.add(sph('#2f9e68', [d,d,d], [a,b,c])));
+  };
+
+  const floorCols = { reception: '#c9cce0', work: '#8b93b8', meeting: '#77699f', cabin: '#80688a', board: '#4f5580' };
+  Object.entries(ROOMS).forEach(([id, x]) => {
+    const r = office.add(group([x,0,0]));
+    r.add(box(floorCols[id], [9.96,.2,11], [0,-.1,.5], { tex: carpet, uv: [5,5], cast: false }));
+    const wall = id === 'board' ? '#232a55' : id === 'cabin' ? '#dcd6ea' : '#e6e8f4';
+    r.add(box(wall, [10,4.4,.2], [0,2.2,-4.7]));
+    r.add(sign(skyline, 5.6, 1.9, [0,2.35,-4.58], { emis: .95 }));
+    [-2.8,-.93,.93,2.8].forEach(sx => r.add(box('#2b3360', [.07,1.95,.05], [sx,2.35,-4.55], { cast: false })));
+    r.add(sign(labelTex(512,64,'#141c48',[[ROOM_NAMES[id].toUpperCase(), .54, 36, '#ffffff']]), 3.2, .4, [0,3.68,-4.56]));
+    r.add(box('#7c4dff', [10,.09,.06], [0,3.35,-4.58], { emis: .8, cast: false }));
+    [-5,5].forEach(sx => {
+      r.add(box('#9fc4ff', [.05,2.3,4.4], [sx,1.2,-2.4], { alpha: .2, cast: false }));
+      r.add(box('#2b3360', [.09,.08,4.4], [sx,2.38,-2.4], { cast: false })); r.add(box('#2b3360', [.1,2.4,.1], [sx,1.2,-.2], { cast: false }));
+    });
+  });
+
+  /* reception */
+  const rc = office.add(group([ROOMS.reception,0,0]));
+  rc.add(box('#1c2a63', [2.9,1.05,.7], [-1.5,.52,-2.4], { spec: .3 })); rc.add(box('#ffffff', [3.1,.07,.85], [-1.5,1.09,-2.4], { spec: .4 }));
+  rc.add(box('#7c4dff', [2.9,.08,.02], [-1.5,.8,-2.03], { emis: .9 }));
+  rc.add(sign(labelTex(512,192,'#10173f',[['NOVA TECH',.42,74,'#ffffff'],['CORPORATION',.77,34,'#b79bff']]), 2.2,.82, [-3.4,2.3,-4.5]));
+  [[3.2,-3.3],[3.2,-1.9]].forEach(([x,z]) => chair(rc, x, z, -Math.PI/2)); plant(rc, -4.3, -3.6, 1.2);
+
+  /* workstations */
+  const wk = office.add(group([ROOMS.work,0,0]));
+  [[-2.9,-2.7],[0,-2.7],[2.9,-2.7]].forEach(([x,z]) => desk(wk,x,z));
+  [[-3.3,.2],[3.3,.2]].forEach(([x,z]) => desk(wk,x,z,false));
+
+  /* meeting room */
+  const mt = office.add(group([ROOMS.meeting,0,0]));
+  mt.add(cyl('#c9a77a', [4.4,.09,1.6], [0,.76,-2.2], { spec: .3 })); [-1.2,1.2].forEach(x => mt.add(cyl('#2b3360', [.22,.74,.22], [x,.37,-2.2])));
+  [-1.4,0,1.4].forEach(x => chair(mt, x, -3.35, 0)); chair(mt, -2.7, -2.2, Math.PI/2); chair(mt, 2.7, -2.2, -Math.PI/2);
+  mt.add(sign(labelTex(256,128,'#f7f8ff',[['PROJECT ORBIT',.3,26,'#1c2a63'],['Delivered on time',.62,20,'#5b3fd1'],['▲ Client signed off',.84,18,'#16885a']]), 1.7,.95, [3.8,2.2,-4.5]));
+  plant(mt, -4.3, -3.8);
+
+  /* manager's cabin */
+  const cb = office.add(group([ROOMS.cabin,0,0]));
+  desk(cb, -2.6, -2.2, true); cb.add(box('#4a3566', [1.3,2.2,.4], [3.9,1.1,-4.3]));
+  for (let s = 0; s < 3; s++) for (let i = 0; i < 6; i++) cb.add(box(['#7c4dff','#1c2a63','#e2a63b','#2f9e68','#c94b6b','#e7e9f2'][(i+s)%6], [.13,.36+rnd()*.1,.24], [3.42+i*.17, .65+s*.62, -4.08]));
+  chair(cb, 2.6, -1.6, -.9); plant(cb, -4.4, -3.8, 1.1);
+
+  /* boardroom */
+  const bd = office.add(group([ROOMS.board,0,0]));
+  bd.add(box('#3a2318', [5.2,.1,1.5], [0,.76,-2.3], { spec: .5 })); [-2,2].forEach(x => bd.add(box('#171a26', [.25,.72,1], [x,.36,-2.3])));
+  [-1.8,-.6,.6,1.8].forEach(x => chair(bd, x, -3.45, 0, '#14172b'));
+  bd.add(sign(labelTex(256,128,'#0f1537',[['ANNUAL REVIEW',.24,24,'#fff'],['Pay ✓   Conditions ✓',.56,20,'#7ee2b0'],['Enthusiasm ?',.82,24,'#ffcf6b']]), 1.8,.95, [-3.8,2.1,-4.5]));
+  plant(bd, 4.4, -3.7, 1.2);
+
+  /* problems that level 4 can fix */
+  const pr = office.add(parts.problems);
+  const crt = pr.add(group([ROOMS.reception+2.0,0,-3.6]));
+  crt.add(box('#8d8a7a', [.95,.7,.6], [0,.35,0])); crt.add(box('#b5ad94', [.7,.56,.6], [0,1.0,0])); crt.add(box('#242b22', [.52,.38,.02], [0,1.02,.31]));
+  crt.add(sign(labelTex(256,64,'#c0392b',[['OUT OF ORDER',.55,32,'#fff']]), .66,.17, [0,.45,.32]));
+  pr.add(cyl('#7a7f8c', [.34,.34,.34], [ROOMS.reception+.7,.17,-3.3], {}, 1.3));
+  for (let i = 0; i < 6; i++) pr.add(box('#a98455', [.55,.34,.45], [ROOMS.reception+4.3+rnd()*.12, .17+(i%3)*.35, -3.9+(i>2?.7:0)], { rot: [0,rnd()*.4,0] }));
+  parts.policyBad = pr.add(sign(labelTex(256,256,'#d9cfae',[['POLICY ??',.18,38,'#8a2d1e'],['Leave: ask someone',.44,21,'#3b352a'],['Overtime: unclear',.62,21,'#3b352a'],['Rules changed again',.80,21,'#3b352a']]), 1.15,1.15, [ROOMS.reception+1.1,2.1,-4.5]));
+  const up = office.add(parts.upgrades); up.visible = false;
+  up.add(sign(labelTex(256,256,'#ffffff',[['CLEAR POLICIES',.18,27,'#1c2a63'],['✓ Fair leave',.44,26,'#16885a'],['✓ Paid overtime',.62,26,'#16885a'],['✓ Open door',.80,26,'#16885a']]), 1.15,1.15, [ROOMS.reception+1.1,2.1,-4.5]));
+  plant(up, ROOMS.reception+2.2, -3.6, 1.15); plant(up, ROOMS.reception+4.2, -3.4, 1.3); plant(up, ROOMS.work-4.4, -3.9); plant(up, ROOMS.work+4.4, -3.9);
+  up.add(box('#4a3a8c', [1.8,.45,.8], [ROOMS.reception+1.6,.3,-1.9])); up.add(box('#4a3a8c', [1.8,.55,.2], [ROOMS.reception+1.6,.75,-2.2]));
+  return { office, parts };
+}
+/* ===== Sound: synthesized music, office ambience, effects, and speech ===== */
+const Sound = (() => {
+  let ac, master, musicG, ambG, fxG, timer = 0, on = true, music = true, voices = [], chosen = {};
+  const synth = window.speechSynthesis || null;
+  const WHO = { narrator: { g: 'f', rate: .95, pitch: 1.0, idx: 0 }, alex: { g: 'm', rate: 1.02, pitch: 1.08, idx: 0 }, sarah: { g: 'f', rate: 1.0, pitch: 1.12, idx: 1 },
+    david: { g: 'm', rate: .96, pitch: .85, idx: 1 }, emma: { g: 'f', rate: 1.07, pitch: 1.32, idx: 2 }, williams: { g: 'm', rate: .9, pitch: .68, idx: 2 } };
+  const FEM = /female|zira|samantha|susan|hazel|heera|neerja|swara|veena|karen|moira|tessa|victoria|aria|jenny|sonia|libby|natasha|fiona|kate|serena|michelle|\bana\b|\bemma\b|\bava\b|google us english/i;
+  const MAL = /\bmale\b|david|mark|daniel|\balex\b|ravi|prabhat|george|ryan|\bguy\b|christopher|eric|\bfred\b|thomas|rishi|aaron|arthur|oliver|james|william|liam|brian|andrew/i;
+
+  function loadVoices() {
+    if (!synth) return;
+    const all = synth.getVoices(), en = all.filter(v => /^en/i.test(v.lang));
+    voices = (en.length ? en : all).slice().sort((x, y) => (y.localService ? 1 : 0) - (x.localService ? 1 : 0));
+    const f = voices.filter(v => FEM.test(v.name)), m = voices.filter(v => !FEM.test(v.name) && MAL.test(v.name));
+    for (const k in WHO) {
+      if (chosen[k] && chosen[k].manual) continue;
+      const pool = WHO[k].g === 'f' ? f : m, list = pool.length ? pool : voices;
+      chosen[k] = { v: list[WHO[k].idx % Math.max(1, list.length)] || null, matched: pool.length > 0 };
+    }
+  }
+  if (synth) { loadVoices(); synth.addEventListener && synth.addEventListener('voiceschanged', loadVoices); }
+
+  let primed = false, problem = '';
+  function start() {
+    if (synth && !primed) { primed = true; try { synth.resume(); synth.speak(new SpeechSynthesisUtterance(' ')); } catch (e) {} }
+    if (ac) { ac.resume && ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = on ? 1 : 0; master.connect(ac.destination);
+    musicG = ac.createGain(); musicG.gain.value = music ? .5 : 0; musicG.connect(master);
+    ambG = ac.createGain(); ambG.gain.value = .0; ambG.connect(master);
+    fxG = ac.createGain(); fxG.gain.value = .7; fxG.connect(master);
+    /* office hum: filtered noise */
+    const buf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < d.length; i++) { last = (last + (Math.random()*2-1)*.03)/1.02; d[i] = last*2.4; }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    src.connect(lp); lp.connect(ambG); src.start();
+    let bar = 0;
+    const chords = [[220,261.6,329.6],[174.6,220,261.6],[196,261.6,329.6],[196,246.9,293.7]];
+    const play = () => {
+      if (ac.state !== 'running' || !on || !music) return;
+      const c = chords[bar++ % 4], t = ac.currentTime + .05;
+      c.forEach(f => { tone(f, t, 4.4, .045, 'sine', musicG, 1.2); tone(f*1.003, t, 4.4, .015, 'triangle', musicG, 1.4); });
+      tone(c[0]/2, t, 4.2, .06, 'sine', musicG, .6);
+      [0,1,2,1].forEach((n,i) => tone(c[n]*2, t + .5 + i, .7, .018, 'sine', musicG, .02));
+    };
+    play(); timer = setInterval(play, 4000);
+    setInterval(() => { /* keyboard taps and a rare desk phone */
+      if (!on || ac.state !== 'running' || ambG.gain.value < .01) return;
+      if (Math.random() < .5) for (let i = 0; i < 2 + Math.random()*5; i++) tone(1400 + Math.random()*900, ac.currentTime + i*(.07+Math.random()*.06), .025, .05, 'square', ambG, .002);
+      if (Math.random() < .025) [0,.45].forEach(o => tone(1050, ac.currentTime+o, .3, .08, 'sine', ambG, .02));
+    }, 700);
+  }
+  function tone(f, t, dur, vol, type, out, attack = .02) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(attack, dur*.5)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05);
+  }
+  function fx(kind) {
+    if (!ac || !on) return; const t = ac.currentTime;
+    const seq = (notes, step, type, vol, dur) => notes.forEach((f,i) => tone(f, t + i*step, dur, vol, type, fxG));
+    if (kind === 'good') seq([523,659,784,1047], .1, 'triangle', .22, .55);
+    if (kind === 'partial') seq([440,523], .16, 'triangle', .2, .5);
+    if (kind === 'bad') seq([233,175], .2, 'sawtooth', .1, .55);
+    if (kind === 'click') seq([880], 0, 'sine', .1, .09);
+    if (kind === 'whoosh') { seq([160,240,360], .05, 'sine', .08, .5); }
+    if (kind === 'title') seq([262,392,523,659,784], .13, 'triangle', .18, 1.6);
+    if (kind === 'win') { seq([523,523,523,659,784,659,784,1047], .15, 'triangle', .22, .5); for (let i=0;i<60;i++) tone(1500+Math.random()*2500, t+.6+Math.random()*2.5, .04, .04, 'square', fxG, .002); }
+  }
+  const est = (text, rate) => Math.max(1.6, text.split(/\s+/).length / (2.5*rate) + .7) * 1000;
+  let token = 0, hold = null;
+  function duck(d) { if (ac) musicG.gain.setTargetAtTime(!music ? 0 : d ? .18 : .5, ac.currentTime, .3); }
+  function stop() { token++; if (synth) synth.cancel(); duck(false); }
+  /* Speak `text` in the character's voice; onStart/onEnd drive the mouth. Falls back to timed subtitles. */
+  function speak(who, text, onStart, onEnd) {
+    stop(); const my = token, w = WHO[who] || WHO.narrator;
+    const done = () => { if (my !== token) return; token++; duck(false); onEnd(); };
+    const silent = ms => { onStart(); setTimeout(done, ms); };
+    if (!on || !synth) { silent(est(text, w.rate)); return; }
+    duck(true);
+    const parts = text.match(/[^.!?]+[.!?]*/g).map(s => s.trim()).filter(Boolean);
+    let i = 0;
+    const next = (plain = false) => {
+      if (my !== token) return;
+      if (i >= parts.length) return done();
+      const line = parts[i], u = new SpeechSynthesisUtterance(line.replace(/Nova Tech/g, 'Nova Tek'));
+      const c = chosen[who] || {};
+      if (c.v && !plain) { u.voice = c.v; u.lang = c.v.lang; } else u.lang = 'en-US';
+      u.rate = w.rate; u.pitch = c.matched === false ? Math.max(.3, Math.min(1.9, w.g === 'm' ? w.pitch - .3 : w.pitch + .15)) : w.pitch;
+      let over = false, started = false;
+      const go = () => { if (!over && my === token) { over = true; i++; next(plain); } };
+      /* a voice that fails or never starts: retry with the browser's default, then fall back to subtitles */
+      const fail = why => {
+        if (over || my !== token) return;
+        over = true; synth.cancel();
+        if (!plain) return setTimeout(() => next(true), 120);
+        problem = why; api.onProblem && api.onProblem(why); silent(est(parts.slice(i).join(' '), w.rate));
+      };
+      u.onstart = () => { if (my === token) { started = true; problem = ''; onStart(); api.onSpeaking && api.onSpeaking(); } };
+      u.onend = () => started ? go() : fail('no-sound');
+      u.onerror = e => fail(e.error || 'error');
+      hold = u; synth.resume(); synth.speak(u);
+      setTimeout(() => { if (!started) fail('did-not-start'); }, 3000);
+      setTimeout(go, est(line, w.rate)*2 + 4000);
+    };
+    setTimeout(() => next(), 80);
+  }
+  const api = {
+    start, fx, speak, stop, WHO,
+    get on() { return on; }, get music() { return music; },
+    setOn(v) { on = v; if (master) master.gain.value = v ? 1 : 0; if (!v && synth) synth.cancel(); },
+    setMusic(v) { music = v; duck(false); },
+    ambience(v) { if (ac) ambG.gain.setTargetAtTime(v, ac.currentTime, .5); },
+    voices: () => voices, chosen: () => chosen, hasSpeech: () => !!synth && voices.length > 0, supported: () => !!synth,
+    pick(who, name) { const v = voices.find(v => v.name === name); if (v) chosen[who] = { v, manual: true, matched: true }; }
+  };
+  return api;
+})();
+/* ===== Story, decisions and theory ===== */
+const LEVELS = [
+ { id: 1, title: 'The Salary Crisis', room: 'cabin', who: ['sarah'], kind: 'Hygiene factors: salary and job security',
+   brief: 'Sarah wants to see you in your cabin.',
+   open: [['sarah','Alex, I have been working here for two years, but my salary is not competitive. I am also worried about job security.','worried','talk'],
+          ['alex','Thank you for telling me directly, Sarah. Let me think about what I can really do.','neutral','think']],
+   q: 'How will you respond to Sarah?',
+   options: [
+    { pts: 100, text: 'Improve salary fairness and provide job security.', say: 'We will benchmark your pay against the market, correct the gap, and give you a clear, written picture of your role and its future.',
+      react: ['sarah','That is a relief. Now I can stop checking job adverts and concentrate on my work.','happy','talk'],
+      result: 'Sarah stays. Her worry drops away and her attention returns to her work.',
+      why: 'Salary and job security are hygiene factors. When they are unfair or uncertain they cause dissatisfaction, so fixing them comes first. It removes the problem, but it will not by itself make Sarah enthusiastic. That needs motivators.', d: [14,7,3] },
+    { pts: 0, text: 'Give her a motivational speech.', say: 'Sarah, you are a star. Believe in this company and great things will follow!',
+      react: ['sarah','With respect, a speech will not pay my rent or tell me whether I have a job next year.','angry','upset'],
+      result: 'Sarah feels unheard and updates her résumé that evening.',
+      why: 'Encouraging words cannot replace fair pay and security. While a hygiene factor is missing, dissatisfaction stays, and praise can sound empty.', d: [-7,-5,-4] },
+    { pts: 50, text: 'Give her more challenging work.', say: 'I would like you to lead our new client account. It is a real challenge.',
+      react: ['sarah','I like the sound of the project. But more work on the same pay, with no security, worries me.','worried','crossed'],
+      result: 'Sarah accepts, with interest and doubt in equal measure.',
+      why: 'Challenging work is a motivator, so it has some value. Herzberg would still say that motivators cannot cancel dissatisfaction caused by pay and insecurity. Fix the hygiene factors first.', d: [3,4,6] }
+   ] },
+ { id: 2, title: 'The Recognition Problem', room: 'meeting', who: ['david'], kind: 'Motivators: recognition and achievement',
+   brief: 'Project Orbit was delivered. David is waiting in the meeting room.',
+   open: [['david','I worked very hard on this project, but nobody recognised my effort. I don\'t feel valued.','sad','talk'],
+          ['alex','Project Orbit was delivered on time, David. You should not have had to tell me that.','worried','talk']],
+   q: 'How will you respond to David?',
+   options: [
+    { pts: 50, text: 'Send a short thank-you email with a one-time cash voucher.', say: 'I have sent you a voucher and a short note of thanks.',
+      react: ['david','Thanks. It is kind, but I am not sure anyone actually knows what I did.','neutral','crossed'],
+      result: 'David is polite about it. The good feeling is gone within a week.',
+      why: 'Any thanks is better than silence. A quick voucher is mostly a money reward, though. Recognition motivates when it names the specific achievement and connects it to the person\'s growth.', d: [4,3,5] },
+    { pts: 100, text: 'Praise his specific work in front of the team and discuss his next career step.', say: 'Everyone, David rescued our timeline and kept the client\'s trust. David, let us talk about a senior lead role for you.',
+      react: ['david','You noticed the details. That means a great deal. I am ready for the next one.','excited','cheer'],
+      result: 'The team applauds. David starts mentoring juniors on his own initiative.',
+      why: 'Recognition and achievement are motivators. Praise that is specific, sincere and public, followed by a path forward, creates real job satisfaction and encourages people to do well again.', d: [9,8,15] },
+    { pts: 0, text: 'Explain that good work is simply part of his job.', say: 'Delivering projects is what you are paid to do, David.',
+      react: ['david','Then I will do exactly what I am paid to do, and nothing more.','angry','crossed'],
+      result: 'David stops volunteering ideas. His team notices and copies him.',
+      why: 'Ignoring achievement removes a key motivator. The person may stay, but the extra effort leaves.', d: [-6,-7,-10] }
+   ] },
+ { id: 3, title: 'The Career Growth Challenge', room: 'work', who: ['emma'], kind: 'Motivators: responsibility, growth and development',
+   brief: 'Emma has been entering the same data all week. Visit the workstations.',
+   open: [['emma','I want to learn new things and take more responsibility. I don\'t see any career growth here.','sad','talk'],
+          ['alex','You joined us full of ideas, Emma. Tell me what you want to build.','happy','talk']],
+   q: 'How will you help Emma grow?',
+   options: [
+    { pts: 0, text: 'Raise her salary and keep her role the same.', say: 'I can raise your salary. The tasks will stay as they are.',
+      react: ['emma','The money is nice, but I will still be doing the same thing every single day.','frustrated','upset'],
+      result: 'Emma is pleased on payday and bored by the following Monday.',
+      why: 'Salary is a hygiene factor. A rise can prevent complaints about pay, but it does not give achievement, responsibility or growth.', d: [2,-2,-3] },
+    { pts: 50, text: 'Rotate her between other routine tasks.', say: 'From next week you can switch between data entry, filing and reports.',
+      react: ['emma','A change helps a little. But these are still tasks I could do half asleep.','neutral','think'],
+      result: 'Boredom eases for a while, but Emma\'s ambition has nowhere to go.',
+      why: 'This is job enlargement: more variety at the same level. Herzberg argued for job enrichment, which adds responsibility and chances to achieve and learn.', d: [3,3,5] },
+    { pts: 100, text: 'Give her ownership of a project, a mentor, training and a path to promotion.', say: 'You will own our new mobile design project. David will mentor you, we will fund your training, and we will review your promotion in six months.',
+      react: ['emma','My own project? Yes! I already have three ideas I want to show you.','excited','cheer'],
+      result: 'Emma redesigns the product\'s sign-up screen and her skills grow fast.',
+      why: 'This is job enrichment. Responsibility, personal development, career growth and the chance to achieve are the motivators that make the work itself satisfying.', d: [9,11,15] }
+   ] },
+ { id: 4, title: 'The Unhappy Office', room: 'reception', who: ['sarah','david','emma'], kind: 'Hygiene factors: conditions, policies and relationships',
+   brief: 'Complaints are piling up near reception.',
+   open: [['sarah','My computer takes ten minutes to start, and that printer has been dead for a month.','frustrated','upset'],
+          ['david','And nobody knows the leave policy. It changes depending on whom you ask.','angry','talk'],
+          ['emma','The roof leaks, the boxes never move, and people have started snapping at each other.','worried','talk']],
+   q: 'What is your plan for the office?',
+   options: [
+    { pts: 0, text: 'Launch an Employee of the Month award.', say: 'Good news, everyone. We are starting an Employee of the Month award!',
+      react: ['david','Can the winner have a printer that works?','angry','crossed'],
+      result: 'The award is mocked in the group chat. The leak is still there.',
+      why: 'An award is a motivator. It cannot remove dissatisfaction caused by poor conditions, unclear policies and tense relationships.', d: [-6,-5,-3] },
+    { pts: 50, text: 'Buy new computers for everyone.', say: 'New computers arrive on Monday.',
+      react: ['emma','Faster computers will help. We still do not know the rules, and the team is still tense.','neutral','think'],
+      result: 'Work speeds up, but the arguments about leave continue.',
+      why: 'This improves one hygiene factor, working conditions, and leaves policies and relationships untouched.', d: [6,6,1], fix: 'screens' },
+    { pts: 100, text: 'Fix equipment and premises, publish clear policies and hold regular open team meetings.', say: 'We will repair the premises, replace the equipment, publish one clear policy handbook, and meet openly every fortnight.',
+      react: ['sarah','Working equipment, clear rules and someone who listens. This finally feels like a proper workplace.','happy','clap'],
+      result: 'The office is repaired, the rules are on the wall and the tension fades.',
+      why: 'Working conditions, company policy and relationships are hygiene factors. Getting them right prevents dissatisfaction and gives motivators a fair chance to work.', d: [15,10,4], fix: 'all' }
+   ] },
+ { id: 5, title: 'The Final CEO Challenge', room: 'board', who: ['williams'], kind: 'Both factor groups together',
+   brief: 'Mr. Williams is calling you into the boardroom.',
+   open: [['williams','Alex, our salaries are fair and our office conditions have improved. But our employees still lack enthusiasm. What is your long-term strategy?','neutral','talk'],
+          ['alex','No dissatisfaction is not the same as satisfaction, sir. Here is what I propose.','happy','talk']],
+   q: 'Choose your long-term strategy.',
+   options: [
+    { pts: 0, text: 'Raise every salary by another twenty percent.', say: 'Let us raise all salaries by another twenty percent.',
+      react: ['williams','Pay is already fair. You would spend a fortune and buy a few weeks of smiles.','angry','crossed'],
+      result: 'Costs jump. Enthusiasm returns to where it was within a quarter.',
+      why: 'Once a hygiene factor is adequate, adding more of it does not create lasting motivation. The missing ingredients are motivators.', d: [2,-4,-4] },
+    { pts: 100, text: 'Keep hygiene strong and build recognition, achievement, responsibility and career growth into every role.', say: 'We keep pay and conditions fair, and add recognition, meaningful goals, real ownership and visible career paths, reviewed every quarter.',
+      react: ['williams','Excellent. You protect the foundation and you give people a reason to climb. Approved.','excited','clap'],
+      result: 'Nova Tech gains a system for motivation, with a firm foundation under it.',
+      why: 'This applies both halves of the theory. Hygiene factors prevent dissatisfaction, while motivators encourage job satisfaction.', d: [11,15,16] },
+    { pts: 50, text: 'Hold a yearly awards night with prizes.', say: 'We will hold a grand awards night every December.',
+      react: ['williams','A pleasant evening. What happens on the other three hundred and sixty-four days?','neutral','think'],
+      result: 'One cheerful night, followed by business as usual.',
+      why: 'This offers some recognition, but only once a year and to a few. It adds no responsibility, achievement or career growth to daily work.', d: [3,3,6] }
+   ] }
+];
+
+const FACTORS = {
+  hygiene: [
+    ['Salary','sarah','happy','Level 1. When my pay became fair, I stopped worrying about it. That did not make me love data, but it let me focus.'],
+    ['Job security','sarah','worried','Level 1. Not knowing if I would have a job next year was on my mind all day.'],
+    ['Working conditions','emma','frustrated','Level 4. A leaking roof and slow computers made every day harder than it needed to be.'],
+    ['Company policies','david','angry','Level 4. Unclear leave rules felt unfair. Once they were written down, the complaints stopped.'],
+    ['Relationships with colleagues','emma','happy','Level 4. Open meetings stopped small frustrations turning into arguments.']
+  ],
+  motivators: [
+    ['Recognition','david','excited','Level 2. Naming what I did, in front of my team, made me want to do it again.'],
+    ['Achievement','david','happy','Level 2. Delivering Project Orbit was something to be proud of once somebody acknowledged it.'],
+    ['Responsibility','emma','excited','Level 3. Owning a project meant the decisions were mine, and so was the result.'],
+    ['Career growth','emma','happy','Level 3. A promotion review in six months showed me that I have a future here.'],
+    ['Personal development','emma','excited','Level 3. Training and a mentor mean I am better this month than last month.']
+  ]
+};
+/* ===== Game ===== */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const START = { sat: 42, prod: 48, mot: 36 };
+let S, people = {}, extras = [], world, city, scene = 'city', has3D = true, RUN = 0, confetti;
+const freshState = () => ({ ...START, score: 0, level: 0, done: 0, results: [], history: [{ ...START }], rewound: false, shown: { ...START } });
+S = freshState();
+const perf = s => Math.round(.35*s.sat + .40*s.prod + .25*s.mot);
+
+/* ---------- camera and environment ---------- */
+const ENV = {
+  night:  { sun: [.3,.3,.5],   sunDir: [.3,.7,.6], sky: [.55,.58,.82], ground: [.3,.24,.42], fog: [.09,.07,.24], fogR: [70,200] },
+  gloomy: { sun: [.22,.25,.38],sunDir: [-.5,.8,.5], sky: [.42,.45,.6],  ground: [.28,.26,.36], fog: [.1,.11,.22], fogR: [20,60] },
+  office: { sun: [.52,.47,.40],sunDir: [.45,.85,.55], sky: [.64,.66,.76], ground: [.42,.37,.45], fog: [.12,.13,.3], fogR: [24,70] },
+  party:  { sun: [.62,.52,.38],sunDir: [.45,.85,.55], sky: [.72,.66,.80], ground: [.50,.40,.45], fog: [.16,.12,.34], fogR: [24,70] }
+};
+let env = JSON.parse(JSON.stringify(ENV.night)), envTo = ENV.night;
+const cam = { t: [0,14,-4], d: [45,24,79], w: 20, ly: 0, sx: 0, from: null, to: null, k: 0, dur: 1, yawOff: 0 };
+const shot = (tx, ty, tz, dx, dy, dz, w = 0, ly = 0, sx = 0) => ({ t: [tx,ty,tz], d: [dx,dy,dz], w, ly, sx });
+function fly(to, dur = 1.6) {
+  cam.from = { t: cam.t.slice(), d: cam.d.slice(), w: cam.w, ly: cam.ly, sx: cam.sx }; cam.to = to; cam.k = 0; cam.dur = Math.max(.01, dur); cam.yawOff = 0;
+}
+function cut(s) { cam.t = s.t.slice(); cam.d = s.d.slice(); cam.w = s.w; cam.ly = s.ly; cam.sx = s.sx; cam.to = null; cam.yawOff = 0; }
+const roomShot = id => shot(ROOMS[id], 1.15, -1.4,  0, 1.9, 8.6,  4.6, .04);
+const talkShot = (id, w = 1.25, dx = 0) => shot(ROOMS[id] + dx, 1.28, 0,  0, .36, 2.9,  w, .12);
+const camNow = () => ({ t: cam.t, d: cam.d });
+
+/* ---------- actors ---------- */
+const DESK = { sarah: -2.9, emma: 0, david: 2.9 };
+function homeSpot(id) {
+  if (id === 'williams') return people.williams.place(ROOMS.board + 3.2, -1.1, -.4).set('neutral','idle');
+  if (id === 'alex') return people.alex.place(ROOMS.reception, .2, 0).set('neutral','idle');
+  const mood = moodOf(id);
+  people[id].place(ROOMS.work + DESK[id], -3.32, 0, true).set(mood, 'type');
+}
+function moodOf(id) {
+  const lv = { sarah: 0, david: 1, emma: 2 }[id], r = S.results[lv];
+  if (r) return r.pts === 100 ? 'happy' : r.pts === 50 ? 'neutral' : 'sad';
+  return { sarah: 'worried', david: 'sad', emma: 'sad', williams: 'neutral' }[id] || 'sad';
+}
+function extraMood() {
+  const s = S.sat; const m = s >= 75 ? 'happy' : s >= 55 ? 'neutral' : 'sad';
+  extras.forEach((p, i) => p.set(s < 55 && i % 3 === 0 ? 'frustrated' : m));
+}
+function resetActors() {
+  Object.keys(people).forEach(homeSpot);
+  extras.forEach(p => { p.place(p.home[0], p.home[1], p.home[2], p.home[3]); p.gesture = p.home[4]; });
+  extraMood();
+}
+function applyFix(kind) {
+  const P = world.parts, all = kind === 'all';
+  P.upgrades.visible = all; P.problems.visible = !all;
+  P.monitors.forEach(m => { m.color = E.rgb(kind ? '#bfffe4' : '#8fc7ff'); });
+}
+function buildWorld() {
+  city = buildCity(E.isLite()); world = buildOffice(E.isLite());
+  const actors = E.group();
+  people = {};
+  for (const id in CAST) { people[id] = new Person(CAST[id].o); actors.add(people[id].root); }
+  const R = ROOMS, spec = [
+    [R.reception-.2,-3.3,0,false,'idle'], [R.reception+3.2,-1.9,-1.57,true,'idle'],
+    [R.work-3.3,-.42,0,true,'type'], [R.work+3.3,-.42,0,true,'type'],
+    [R.meeting-1.4,-3.3,0,true,'idle'], [R.meeting+1.4,-3.3,0,true,'think'], [R.meeting,-3.3,0,true,'crossed'],
+    [R.board-1.8,-3.4,0,true,'idle'], [R.board+.6,-3.4,0,true,'crossed']
+  ].slice(0, E.isLite() ? 6 : 9);
+  const tops = ['#4657a8','#7a4f9e','#3d8a8a','#b0566d','#5b6472','#c2803a','#2f4f87','#6b8f4e','#8a4f4f'];
+  const skins = ['#e9b896','#a86f4c','#d9a07a','#f2cbab','#8d5a3b'];
+  extras = spec.map((s, i) => {
+    const p = new Person({ female: i%2 === 1, style: i%2 ? ['bun','long','pony'][i%3] : 'short', top: tops[i], skin: skins[i%5], hair: ['#1d1512','#4a2a18','#6b4a2a','#2a2a30'][i%4], jacket: i%3 === 0, h: .94 + (i%3)*.035, glasses: i === 5 });
+    p.home = s; actors.add(p.root); return p;
+  });
+  confetti = E.group(); confetti.visible = false;
+  const cols = ['#7c4dff','#ffffff','#ffcf4d','#3fd7a0','#ff6b8b','#54a8ff'];
+  for (let i = 0; i < (E.isLite() ? 60 : 170); i++) confetti.add(E.box(cols[i%6], [.07,.012,.11], [0,0,0], { emis: .7, cast: false }));
+  world.actors = actors; world.root = E.group(); world.root.add(world.office, actors, confetti);
+  resetActors();
+}
+function startConfetti() {
+  confetti.visible = true;
+  confetti.kids.forEach(c => { c.pos = [ROOMS.work + (Math.random()-.5)*9, 2 + Math.random()*5, -3 + Math.random()*5]; c.v = .5 + Math.random()*.8; });
+}
+
+/* ---------- portraits (also the fallback when 3D is unavailable) ---------- */
+function portrait(id) {
+  const o = CAST[id] ? CAST[id].o : null;
+  if (!o) return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#2a2f66"/><path d="M38 38h9l15-13v50L47 62h-9z" fill="#fff"/><path d="M70 37q10 13 0 26M77 29q17 21 0 42" stroke="#b79bff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+  const skin = o.skin || '#e9b896', long = o.female && o.style === 'long';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#2a2f66"/>
+  ${long ? `<path d="M20 45q0-32 30-32t30 32v36H20z" fill="${o.hair}"/>` : ''}${o.style === 'pony' ? `<ellipse cx="79" cy="52" rx="9" ry="22" fill="${o.hair}"/>` : ''}
+  <path d="M18 100q4-26 32-26t32 26z" fill="${o.top}"/><ellipse cx="50" cy="48" rx="24" ry="28" fill="${skin}"/>
+  <path d="M25 44q-2-30 26-30t24 30q-6-16-14-18q-14 8-36 18z" fill="${o.hair}"/>
+  <g class="eyes"><ellipse cx="40" cy="47" rx="3.2" ry="3.8" fill="#24160f"/><ellipse cx="60" cy="47" rx="3.2" ry="3.8" fill="#24160f"/></g>
+  <g stroke="${o.brow || o.hair}" stroke-width="2.6" stroke-linecap="round"><path class="bl" d="M34 39h11"/><path class="br" d="M55 39h11"/></g>
+  ${o.glasses ? '<g fill="none" stroke="#20242e" stroke-width="1.8"><circle cx="40" cy="47" r="8"/><circle cx="60" cy="47" r="8"/><path d="M48 46h4"/></g>' : ''}
+  ${o.beard ? `<path d="M30 56q4 24 20 22t20-22q-8 14-20 12t-20-12z" fill="${o.hair}"/>` : ''}
+  <path class="mouth" d="M41 62q9 4 18 0" stroke="#8d3338" stroke-width="2.8" fill="#4a1520" stroke-linecap="round"/></svg>`;
+}
+const faces = new Set();
+function animateFaces(t) {
+  faces.forEach(f => {
+    if (!f.node.isConnected) return faces.delete(f);
+    const X = EXPR[f.expr] || EXPR.neutral, open = f.talking() ? Math.abs(Math.sin(t*15)*Math.sin(t*6))*9 : (X.open||0)*7;
+    const c = X.curve*7, m = f.node.querySelector('.mouth');
+    if (!m) return;
+    m.setAttribute('d', `M41 ${63-c*.4}q9 ${c} 18 0q-9 ${c+open} -18 0z`);
+    f.node.querySelector('.bl').setAttribute('transform', `rotate(${X.tilt*30} 39 39) translate(0 ${-X.brow*150})`);
+    f.node.querySelector('.br').setAttribute('transform', `rotate(${-X.tilt*30} 61 39) translate(0 ${-X.brow*150})`);
+  });
+}
+
+/* ---------- dialogue ---------- */
+let line = null, lastLine = null, speakingWho = null;
+const modalOpen = () => !$('#modal').hidden;
+const alive = run => { if (run !== RUN) throw 'stale'; };
+function sleep(ms, run = RUN) {
+  return new Promise((res, rej) => setTimeout(function tick() {
+    if (run !== RUN) return rej('stale'); if (modalOpen()) return setTimeout(tick, 200); res();
+  }, ms));
+}
+function showLine(who, text, expr) {
+  const d = $('#dialog'); d.hidden = false; document.body.classList.add('talking');
+  const av = $('#avatar'); av.innerHTML = portrait(who); faces.clear();
+  faces.add({ node: av.firstElementChild, expr, talking: () => speakingWho === who });
+  $('#who').textContent = CAST[who] ? CAST[who].name : 'Narrator';
+  $('#role').textContent = CAST[who] ? CAST[who].role : '';
+  $('#line').textContent = text;
+}
+function voice(who, text, onDone) {
+  const p = people[who];
+  Sound.speak(who, text,
+    () => { speakingWho = who; if (p) p.talking = true; },
+    () => { speakingWho = null; if (p) p.talking = false; onDone(); });
+}
+function hush() { Sound.stop(); speakingWho = null; Object.values(people).forEach(p => p.talking = false); }
+function say(who, text, expr, gesture, run = RUN) {
+  alive(run);
+  const p = people[who];
+  if (p) { if (expr) p.expr = expr; if (gesture && !p.walk) p.gesture = gesture; }
+  showLine(who, text, expr || 'neutral');
+  lastLine = { who, text, expr };
+  return new Promise((resolve, reject) => {
+    const me = { who, text };
+    me.finish = () => {
+      if (line !== me) return; line = null; hush();
+      if (p && p.gesture === 'talk') p.gesture = 'idle';
+      run === RUN ? resolve() : reject('stale');
+    };
+    me.play = () => voice(who, text, () => setTimeout(function wait() {
+      if (line !== me || speakingWho) return;
+      if (modalOpen()) return setTimeout(wait, 250); me.finish();
+    }, 650));
+    me.abort = () => { line = null; reject('stale'); };
+    line = me; me.play();
+  });
+}
+function hideDialog() { $('#dialog').hidden = true; document.body.classList.remove('talking'); }
+function replay() {
+  if (!lastLine) return;
+  hush();
+  if (line) return line.play();
+  showLine(lastLine.who, lastLine.text, lastLine.expr || 'neutral');
+  voice(lastLine.who, lastLine.text, () => {});
+}
+function newRun() {
+  RUN++; const l = line; if (l) l.abort(); hush(); hideDialog();
+  ['#choices','#card','#nav','#titlecard','#skip','#mission'].forEach(s => $(s).hidden = true);
+  document.body.classList.remove('deciding');
+  if (confetti) confetti.visible = false;
+  return RUN;
+}
+const script = fn => fn().catch(e => { if (e !== 'stale') { console.error(e); toast('Something went wrong. Use Menu to restart.'); } });
+function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t.h); t.h = setTimeout(() => t.hidden = true, ms); }
+function fade(on) { $('#fade').classList.toggle('on', on); }
+
+/* ---------- intro ---------- */
+function toOffice(mood) { scene = 'office'; envTo = ENV[mood]; env = JSON.parse(JSON.stringify(ENV[mood])); Sound.ambience(.5); }
+function intro() {
+  const run = newRun(); S = freshState(); resetActors(); applyFix(null); updateHUD(true);
+  $('#hud').hidden = true; $('#skip').hidden = false;
+  script(async () => {
+    scene = 'city'; envTo = ENV.night; env = JSON.parse(JSON.stringify(ENV.night)); document.body.classList.add('night'); Sound.ambience(0);
+    cut(shot(0,14,-4, 46,24,80, 16)); await sleep(60, run); fade(false);
+    fly(shot(0,18,-4, 16,9,46, 9), 9);
+    await say('narrator', 'In the heart of the city stands Nova Tech Corporation.', null, null, run);
+    fly(shot(0,26,-4, 0,1,24, 6), 6);
+    await say('narrator', 'Thirty talented people work behind its glass walls. But something is wrong.', null, null, run);
+    fly(shot(0,2,0, 0,.6,8, 2.5), 2.6); Sound.fx('whoosh');
+    await sleep(2000, run); fade(true); await sleep(700, run);
+    document.body.classList.remove('night'); toOffice('gloomy');
+    Object.values(people).forEach(p => { if (!['alex','williams'].includes(p.id)) p.expr = 'sad'; });
+    ['sarah','david','emma'].forEach(id => people[id].set('sad', 'idle')); people.sarah.set('worried','think'); people.david.set('frustrated','crossed');
+    people.alex.place(ROOMS.meeting, 30, 0);
+    cut(shot(ROOMS.work-1.6,1.2,-2.6, -1.5,1.0,4.6, 2.6, .1)); fade(false);
+    fly(shot(ROOMS.work+1.6,1.2,-2.6, 1.5,1.0,4.6, 2.6, .1), 9);
+    await say('narrator', 'Employee satisfaction has dropped. Productivity is falling. Several people are thinking of leaving.', null, null, run);
+    fade(true); await sleep(600, run);
+    people.alex.place(ROOMS.reception+4.4, .4, -1.57); people.alex.walkTo(ROOMS.reception+.3, .6, 0, 1.3); people.alex.set('happy');
+    cut(shot(ROOMS.reception+1.2,1.2,.4, 1.2,.6,5.6, 2.2, .1)); fade(false);
+    fly(shot(ROOMS.reception+.3,1.35,.5, 0,.3,3.4, 1.0, .15), 5);
+    await say('narrator', 'Meet Alex, the new HR and Operations Manager. His job is to turn this company around.', null, null, run);
+    hideDialog(); $('#titlecard').hidden = false; Sound.fx('title'); people.alex.set('happy','wave');
+    fly(shot(ROOMS.reception,1.3,0, 0,1.6,10, 4.5), 5);
+    await sleep(4200, run); $('#titlecard').hidden = true; fade(true); await sleep(600, run);
+    await briefing(run);
+  });
+}
+async function briefing(run) {
+  $('#skip').hidden = false; $('#titlecard').hidden = true; $('#hud').hidden = false;
+  document.body.classList.remove('night'); toOffice('office'); resetActors();
+  const x = ROOMS.board; people.alex.place(x-.72, .1, .65); people.williams.place(x+.72, .1, -.65);
+  cut(talkShot('board')); fade(false);
+  await say('williams', 'Welcome, Alex. Nova Tech has thirty good people, and we are losing their energy.', 'worried', 'talk', run);
+  await say('williams', 'Listen to them, make the right decisions, and make this a place where people want to work.', 'neutral', 'talk', run);
+  await say('alex', 'I will start by listening, Mr. Williams.', 'happy', 'talk', run);
+  hub();
+}
+
+/* ---------- office hub ---------- */
+let room = 'reception';
+function hub() {
+  const run = newRun(); $('#hud').hidden = false; toOffice('office'); resetActors();
+  const L = LEVELS[S.done];
+  if (!L) return finale();
+  S.level = L.id; updateHUD();
+  goRoom(room, .9, true);
+  script(async () => {
+    await sleep(500, run);
+    await say('narrator', L.brief, null, null, run);
+    hideDialog();
+  });
+}
+function goRoom(id, dur = 1.6, quiet) {
+  room = id; if (!quiet) { Sound.fx('whoosh'); if (line) line.finish(); }
+  people.alex.place(ROOMS[id] - 1.1, .5, .25).set('happy', 'idle');
+  fly(roomShot(id), dur);
+  renderNav();
+}
+function renderNav() {
+  const L = LEVELS[S.done], nav = $('#nav'); nav.hidden = false; nav.innerHTML = '';
+  Object.keys(ROOMS).forEach(id => {
+    const b = el('button', (id === room ? 'here ' : '') + (L && id === L.room ? 'goal' : ''), esc(ROOM_NAMES[id]));
+    b.onclick = () => goRoom(id); nav.append(b);
+  });
+  const m = $('#mission'); m.hidden = !L; if (!L) return;
+  m.innerHTML = `<small>Level ${L.id} of 5</small><b>${esc(L.title)}</b>`;
+  const go = el('button', 'primary', room === L.room ? 'Start level' : `Go to ${esc(L.room === 'board' ? 'CEO boardroom' : ROOM_NAMES[L.room].toLowerCase())}`);
+  go.onclick = () => { Sound.fx('click'); room === L.room ? playLevel(S.done) : goRoom(L.room); };
+  m.append(go);
+}
+const CHAT = { sarah: ['I hope things change soon.', 'I feel more settled now.'], david: ['Another day, another deadline.', 'It is good to be noticed.'], emma: ['I have typed the same form forty times today.', 'I am learning something new every week.'],
+  williams: ['The board is watching those numbers, Alex.', 'The numbers are moving. Keep going.'], extra: ['Honestly, the mood here has been low.', 'The office feels better lately.'] };
+function clickPerson(cx, cy) {
+  if (line || $('#nav').hidden || scene !== 'office') return;
+  let best = null, bd = 70;
+  const all = [...Object.entries(people), ...extras.map(p => ['extra', p])];
+  all.forEach(([id, p]) => {
+    if (id === 'alex') return;
+    const q = project(p.head.m[12], p.head.m[13] - .15, p.head.m[14]);
+    if (q) { const d = Math.hypot(q[0]-cx, q[1]-cy); if (d < bd) { bd = d; best = [id, p]; } }
+  });
+  if (!best) return;
+  const [id, p] = best, good = S.sat >= 60, run = RUN;
+  const prev = p.gesture; p.gesture = 'talk';
+  const who = id === 'extra' ? (p.o.female ? 'sarah' : 'david') : id;
+  script(async () => {
+    const text = CHAT[id][good ? 1 : 0];
+    if (id === 'extra') {
+      showLine('narrator', `A colleague says: “${text}”`, 'neutral'); lastLine = { who: 'narrator', text: `A colleague says: ${text}` };
+      p.talking = true; await new Promise(r => voice(who, text, r)); p.talking = false;
+    } else await say(id, text, p.expr, 'talk', run);
+    p.gesture = prev; hideDialog();
+  });
+}
+
+/* ---------- levels ---------- */
+function stage(L) {
+  const x = ROOMS[L.room], a = people.alex;
+  if (L.id === 4) {
+    a.place(x-1.45, .25, 1.0).set('neutral','idle');
+    [['sarah',-.1,.25],['david',.85,-.15],['emma',1.8,.25]].forEach(([id,dx,z]) => people[id].place(x+dx, z, -.65).set(moodOf(id) === 'happy' ? 'worried' : 'frustrated','crossed'));
+    return fly(talkShot(L.room, 2.15, .2), 1.4);
+  }
+  const id = L.who[0]; room = L.room;
+  a.place(x-.72, .15, .65).set('neutral','idle');
+  if (id === 'williams') people[id].place(x+.72, .15, -.65).set('neutral','idle');
+  else { people[id].place(x+3.6, -.6, -1.4); people[id].walkTo(x+.72, .15, -.65); people[id].set(id === 'sarah' ? 'worried' : 'sad', 'idle'); }
+  fly(talkShot(L.room), 1.6);
+}
+function playLevel(i) {
+  const L = LEVELS[i], run = newRun(); room = L.room; S.level = L.id; updateHUD(); toOffice(L.id === 4 ? 'gloomy' : 'office'); resetActors();
+  if (L.id === 4) { env = JSON.parse(JSON.stringify(ENV.office)); envTo = ENV.office; }
+  stage(L);
+  script(async () => {
+    await say('narrator', `Level ${L.id}. ${L.title}.`, null, null, run);
+    for (const [who, text, expr, gesture] of L.open) await say(who, text, expr, gesture, run);
+    decide(L, false);
+  });
+}
+/* slide the scene so the side or bottom panel does not cover the speakers */
+function clearPanel() {
+  const wide = innerWidth > 900, to = Object.assign({}, cam.to || { t: cam.t.slice(), d: cam.d.slice(), w: cam.w, ly: cam.ly });
+  to.sx = wide ? .28 : 0; if (!wide) to.ly = .32; if (S.level === 4) to.w = wide ? 2.8 : 2.15; fly(to, .7);
+}
+function decide(L, practice) {
+  const run = RUN; document.body.classList.add('deciding');
+  const c = $('#choices'); c.hidden = false;
+  c.innerHTML = `<small>${practice ? 'Practice run, score unchanged' : `Level ${L.id} decision`}</small><h2>${esc(L.q)}</h2>`;
+  L.options.forEach((o, i) => {
+    const b = el('button', 'choice', `<i>${'ABC'[i]}</i><span>${esc(o.text)}</span>`);
+    b.onclick = () => choose(L, i, practice, run); c.append(b);
+  });
+  clearPanel();
+  Sound.fx('whoosh');
+}
+function choose(L, i, practice, run) {
+  if (run !== RUN || $('#choices').hidden) return;
+  const o = L.options[i]; if (line) line.finish();
+  $('#choices').hidden = true; document.body.classList.remove('deciding');
+  fly(L.id === 4 ? talkShot(L.room, 2.15, .2) : talkShot(L.room), .7); Sound.fx('click');
+  script(async () => {
+    await say('alex', o.say, 'neutral', 'talk', run);
+    const good = o.pts === 100, bad = o.pts === 0, [who, text, expr, gesture] = o.react;
+    Sound.fx(good ? 'good' : bad ? 'bad' : 'partial');
+    people.alex.set(good ? 'happy' : bad ? 'worried' : 'neutral', 'idle');
+    if (L.id === 4) L.who.forEach(id => people[id].set(good ? 'happy' : bad ? 'angry' : 'neutral', good ? 'clap' : 'crossed'));
+    if (o.fix) applyFix(o.fix);
+    if (good && L.id === 2) extras.slice(4, 7).forEach(p => p.set('happy', 'clap'));
+    await say(who, text, expr, gesture, run);
+    const before = { sat: S.sat, prod: S.prod, mot: S.mot };
+    if (!practice) {
+      ['sat','prod','mot'].forEach((k, n) => S[k] = Math.max(0, Math.min(100, S[k] + o.d[n])));
+      S.score += o.pts; S.results[i === undefined ? 0 : L.id-1] = { pts: o.pts, choice: o.text, level: L.title };
+      S.done = L.id; S.history.push({ sat: S.sat, prod: S.prod, mot: S.mot }); updateHUD();
+      extraMood();
+    }
+    feedback(L, o, practice, before);
+    await say('narrator', o.why, null, null, run);
+  });
+}
+function feedback(L, o, practice, before) {
+  const c = $('#card'); c.hidden = false; document.body.classList.add('deciding'); clearPanel();
+  const grade = o.pts === 100 ? ['good','Effective decision'] : o.pts === 50 ? ['part','Partly effective'] : ['bad','Ineffective decision'];
+  const delta = ['Satisfaction','Productivity','Motivation'].map((n, i) => {
+    const v = o.d[i]; return `<div><span>${n}</span><b class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : '−'}${Math.abs(v)}</b></div>`; }).join('');
+  c.innerHTML = `<div class="grade ${grade[0]}">${grade[1]} <em>${practice ? 'practice' : '+' + o.pts + ' points'}</em></div>
+    <h3>${esc(L.kind)}</h3><p><b>What happened.</b> ${esc(o.result)}</p><p><b>Why.</b> ${esc(o.why)}</p><div class="deltas">${delta}</div>`;
+  const row = el('div', 'row');
+  const next = el('button', 'primary', L.id === 5 ? 'See final results' : 'Continue');
+  next.onclick = () => { Sound.fx('click'); applyCurrentFix(); room = L.room; L.id === 5 ? finale() : hub(); };
+  const again = el('button', '', 'Rewind and try another');
+  again.onclick = () => {
+    S.rewound = true; const run = newRun(); applyCurrentFix(); extraMood(); stage(L);
+    script(async () => { await sleep(900, run); decide(L, true); });
+  };
+  row.append(next, again); c.append(row);
+}
+const applyCurrentFix = () => applyFix(S.results[3] ? LEVELS[3].options.find(o => o.text === S.results[3].choice).fix || null : null);
+
+/* ---------- ending ---------- */
+function rating() { return S.score >= 500 ? 'Master Motivator' : S.score >= 400 ? 'Outstanding Manager' : S.score >= 300 ? 'Capable Manager' : S.score >= 200 ? 'Developing Manager' : 'Trainee Manager'; }
+function achievements() {
+  const names = [['Fair Foundations','Solved the salary crisis'],['People Noticed','Recognised achievement'],['Growth Builder','Enriched a job'],['Workplace Fixer','Repaired the basics'],['Two-Factor Strategist','Combined both factor groups']];
+  const a = names.filter((_, i) => S.results[i] && S.results[i].pts === 100);
+  if (S.score === 500) a.push(['Perfect Mission','500 out of 500']);
+  if (S.rewound) a.push(['Curious Learner','Explored another choice']);
+  return a;
+}
+function finale() {
+  const run = newRun(); $('#hud').hidden = false; S.level = 5; updateHUD();
+  const win = S.score >= 350; toOffice(win ? 'party' : 'office'); applyCurrentFix();
+  const x = ROOMS.work; resetActors();
+  [['alex',0,.9,0],['williams',1.35,.7,-.25],['sarah',-1.35,.7,.25],['david',-2.6,.1,.4],['emma',2.6,.1,-.4]].forEach(([id,dx,z,yaw]) => people[id].place(x+dx, z, yaw).set(win ? 'excited' : 'neutral', win && id !== 'williams' ? 'cheer' : 'idle'));
+  extras.slice(0,6).forEach((p, i) => p.place(x - 3.4 + i*1.36, -1.5, 0).set(win ? 'happy' : 'neutral', win ? (i%2 ? 'cheer' : 'clap') : 'idle'));
+  people.williams.set(win ? 'happy' : 'neutral', win ? 'clap' : 'idle');
+  cut(shot(x,1.2,0, -5,2.6,8, 4, .06)); fly(shot(x,1.2,0, 0,1.5,7.6, 3.6, .1), 7);
+  if (win) { startConfetti(); Sound.fx('win'); }
+  script(async () => {
+    await say('narrator', win ? 'Months later, Nova Tech is a different company. People are staying, and they are proud of their work.' : 'Months later, Nova Tech has made some progress, but many problems remain.', null, null, run);
+    const msg = S.score >= 450 ? `Congratulations, Alex! You scored ${S.score} out of 500. You removed the sources of unhappiness and gave people reasons to excel.`
+      : win ? `Well done, Alex. You scored ${S.score} out of 500. Nova Tech is far stronger, with a few lessons still to sharpen.`
+      : `Alex, you scored ${S.score} out of 500. Fix what causes unhappiness, then build what causes pride. I would like you to try again.`;
+    await say('williams', msg, win ? 'excited' : 'neutral', win ? 'talk' : 'talk', run);
+    people.williams.set(null, win ? 'clap' : 'idle'); hideDialog(); showResults();
+  });
+}
+
+/* ---------- panels ---------- */
+function openModal(html, cls = '') {
+  const m = $('#modal'); m.hidden = false; m.className = cls;
+  m.innerHTML = `<div class="sheet">${html}</div>`;
+  const x = m.querySelector('[data-close]'); if (x) x.onclick = closeModal;
+  m.scrollTop = 0; return m;
+}
+function closeModal() {
+  $('#modal').hidden = true; faces.forEach(f => faces.delete(f));
+  if (!line) hush();
+  else { hush(); showLine(line.who, line.text, people[line.who] ? people[line.who].expr : 'neutral'); line.play(); }
+}
+const ring = (label, v, color) => `<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" stroke="${color}" class="val" style="stroke-dasharray:${v*2.639} 264"/><text x="50" y="57">${v}%</text></svg><span>${label}</span></div>`;
+function chart() {
+  const H = S.history, W = 520, Ht = 180, X = i => 34 + i*(W-46)/5, Y = v => 10 + (100-v)*(Ht-34)/100;
+  let g = [0,25,50,75,100].map(v => `<line x1="34" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="28" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('');
+  g += [0,1,2,3,4,5].map(i => `<text x="${X(i)}" y="${Ht-4}" text-anchor="middle">${i ? 'L'+i : 'Start'}</text>`).join('');
+  [['sat','#8f6bff'],['prod','#38c8a0'],['mot','#ffb648']].forEach(([k,c]) => {
+    g += `<polyline points="${H.map((h,i) => X(i)+','+Y(h[k])).join(' ')}" fill="none" stroke="${c}" stroke-width="3"/>` + H.map((h,i) => `<circle cx="${X(i)}" cy="${Y(h[k])}" r="4" fill="${c}"/>`).join('');
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Company statistics after each level">${g}</svg>
+    <div class="legend"><span style="--c:#8f6bff">Satisfaction</span><span style="--c:#38c8a0">Productivity</span><span style="--c:#ffb648">Motivation</span></div>`;
+}
+function showDashboard() {
+  hush();
+  openModal(`<header><h2>Management dashboard</h2><button data-close>Close</button></header>
+    <div class="rings">${ring('Employee satisfaction', S.sat, '#8f6bff')}${ring('Team productivity', S.prod, '#38c8a0')}${ring('Employee motivation', S.mot, '#ffb648')}${ring('Company performance', perf(S), '#54a8ff')}</div>
+    <div class="facts"><div><span>Current level</span><b>${S.level ? S.level + ' of 5' : 'Intro'}</b></div><div><span>Total score</span><b>${S.score} / 500</b></div></div>
+    ${chart()}<h3>Decisions so far</h3>
+    ${S.results.filter(Boolean).map(r => `<p class="log ${r.pts === 100 ? 'good' : r.pts ? 'part' : 'bad'}"><b>${r.pts}</b> <span>${esc(r.level)}: ${esc(r.choice)}</span></p>`).join('') || '<p class="muted">No decisions yet. Your choices will be listed here.</p>'}
+    <p class="muted">These percentages are part of the game simulation, not research data.</p>`);
+}
+function axis(left, right, pos, cap) {
+  return `<div class="axis"><span>${left}</span><div><i style="--to:${pos}%"></i></div><span>${right}</span><small>${cap}</small></div>`;
+}
+function showTheory() {
+  hush();
+  const hyg = [0,3].map(i => S.results[i] ? S.results[i].pts : null).filter(v => v !== null);
+  const mot = [1,2].map(i => S.results[i] ? S.results[i].pts : null).filter(v => v !== null);
+  const avg = a => a.length ? 8 + a.reduce((x,y) => x+y, 0)/a.length*.84 : 85;
+  const col = (key, title, sub) => `<section class="${key}"><h3>${title}</h3><p>${sub}</p>${FACTORS[key].map((f,i) => `<button data-f="${key}:${i}">${f[0]}</button>`).join('')}</section>`;
+  const m = openModal(`<header><h2>Herzberg's Two-Factor Theory</h2><button data-close>Close</button></header>
+    <p>Frederick Herzberg, with Bernard Mausner and Barbara Snyderman, published this theory in <em>The Motivation to Work</em> (1959). They asked about 200 engineers and accountants to describe times they felt especially good or especially bad about their jobs. The things behind the good times were mostly different from the things behind the bad times.</p>
+    <div class="axes">
+      ${axis('Dissatisfied', 'Not dissatisfied', avg(hyg), 'Hygiene factors move people along this line')}
+      ${axis('Not satisfied', 'Satisfied', avg(mot), 'Motivators move people along this line')}
+    </div>
+    <p class="core">Hygiene factors prevent dissatisfaction, while motivators encourage job satisfaction.</p>
+    <p class="muted">Select a factor to hear an example from the game.</p>
+    <div class="cols">${col('hygiene','Hygiene factors','The surroundings of the job.')}${col('motivators','Motivational factors','The work itself and what it offers.')}</div>
+    <div class="demo" hidden><div class="face"></div><p></p></div>
+    <h3>Limits of the theory</h3>
+    <ul><li>People tend to credit themselves for good moments and blame the company for bad ones, which may shape the answers.</li><li>The original sample was narrow: engineers and accountants in one region of the United States.</li><li>For some people, pay or relationships can motivate as well.</li><li>Higher satisfaction does not always produce higher productivity.</li></ul>`);
+  m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+    const [k, i] = b.dataset.f.split(':'), [name, who, expr, text] = FACTORS[k][i];
+    m.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
+    const d = m.querySelector('.demo'); d.hidden = false; d.className = 'demo ' + expr;
+    d.querySelector('.face').innerHTML = portrait(who); d.querySelector('p').innerHTML = `<b>${name} · ${CAST[who].name}</b><br>${esc(text)}`;
+    faces.clear(); faces.add({ node: d.querySelector('svg'), expr, talking: () => speakingWho === who });
+    hush(); voice(who, text.replace(/^Level \d\. /, ''), () => {}); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+function showResults() {
+  const a = achievements();
+  openModal(`<header><h2>Mission results</h2></header>
+    <div class="score"><b>${S.score}</b><span>out of 500</span><em>${rating()}</em></div>
+    <div class="rings">${ring('Employee satisfaction', S.sat, '#8f6bff')}${ring('Productivity', S.prod, '#38c8a0')}${ring('Motivation', S.mot, '#ffb648')}</div>
+    <h3>Achievements unlocked</h3>
+    <div class="badges">${a.map(([n,d]) => `<div><b>★ ${n}</b><span>${d}</span></div>`).join('') || '<p class="muted">None this time. Play again and look for the choice that fixes the cause.</p>'}</div>
+    <div class="row"><button class="primary" id="r-cert">Get certificate</button><button id="r-theory">Learn the theory</button><button id="r-again">Play again</button></div>`, 'results');
+  $('#r-cert').onclick = showCertificate;
+  $('#r-theory').onclick = () => { showTheory(); $('#modal [data-close]').onclick = () => { hush(); showResults(); }; };
+  $('#r-again').onclick = playAgain;
+}
+function playAgain() { $('#modal').hidden = true; room = 'reception'; S = freshState(); applyFix(null); updateHUD(true); briefingRun(); }
+function briefingRun() { const run = newRun(); script(() => briefing(run)); }
+function drawCertificate(cv, name) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.fillStyle = '#fbfaff'; g.fillRect(0,0,W,H);
+  g.strokeStyle = '#14204f'; g.lineWidth = 26; g.strokeRect(30,30,W-60,H-60);
+  g.strokeStyle = '#7c4dff'; g.lineWidth = 5; g.strokeRect(62,62,W-124,H-124);
+  g.textAlign = 'center';
+  const t = (s, y, size, color, weight = 500, fam = '"Space Grotesk", Arial, sans-serif') => { g.font = `${weight} ${size}px ${fam}`; g.fillStyle = color; g.fillText(s, W/2, y, W-190); };
+  t('NOVA TECH CORPORATION', 140, 30, '#7c4dff', 700);
+  t('THE MOTIVATION MASTER', 240, 82, '#14204f', 700);
+  t('CERTIFIED MANAGEMENT CHALLENGE COMPLETED', 298, 33, '#14204f', 700);
+  t('This certifies that', 390, 30, '#5a6082');
+  t(name || 'Your name', 478, 72, name ? '#14204f' : '#b0b4cc', 400, 'Georgia, serif');
+  g.fillStyle = '#c9b8ff'; g.fillRect(W/2-330, 505, 660, 3);
+  t("applied Herzberg's Two-Factor Theory in The Manager's Challenge", 565, 30, '#5a6082');
+  t(`Score ${S.score} / 500  ·  ${rating()}`, 640, 40, '#5b2fd6', 700);
+  t(`Satisfaction ${S.sat}%   Productivity ${S.prod}%`, 692, 27, '#5a6082');
+  g.textAlign = 'left'; g.font = '26px Arial'; g.fillStyle = '#14204f';
+  g.fillText(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), 140, H-130);
+  g.textAlign = 'right'; g.font = 'italic 40px Georgia'; g.fillText('Mr. Williams', W-140, H-150); g.font = '22px Arial'; g.fillText('Chief Executive Officer (in game)', W-140, H-116);
+}
+function showCertificate() {
+  const canSave = !window.claude;
+  openModal(`<header><h2>Your certificate</h2><button id="c-back">Back to results</button></header>
+    <label for="c-name">Your name</label><input id="c-name" maxlength="40" placeholder="Type your name" autocomplete="name">
+    <canvas id="c-canvas" width="1400" height="990"></canvas>
+    <div class="row">${canSave ? '<button class="primary" id="c-save">Save as image</button>' : '<span class="muted">To keep a copy here, take a screenshot.</span>'}<button id="c-again">Play again</button></div>`);
+  const cv = $('#c-canvas'), inp = $('#c-name'); drawCertificate(cv, '');
+  inp.oninput = () => drawCertificate(cv, inp.value.trim());
+  $('#c-back').onclick = showResults; $('#c-again').onclick = playAgain;
+  if (canSave) $('#c-save').onclick = () => { const a = el('a'); a.href = cv.toDataURL('image/png'); a.download = 'Motivation Master certificate.png'; a.click(); };
+}
+function showMenu() {
+  hush();
+  const vs = Sound.voices(), ch = Sound.chosen();
+  const rows = ['narrator','alex','sarah','david','emma','williams'].map(k => `<label for="v-${k}">${CAST[k] ? CAST[k].name : 'Narrator'}</label>
+    <select id="v-${k}">${vs.map(v => `<option ${ch[k] && ch[k].v === v ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button data-test="${k}">Test</button>`).join('');
+  openModal(`<header><h2>Menu and settings</h2><button data-close>Close</button></header>
+    <div class="row"><button id="m-music">Music: ${Sound.music ? 'on' : 'off'}</button><button id="m-lite">Graphics: ${E.isLite() ? 'light' : 'high'}</button></div>
+    <h3>Character voices</h3>${Sound.hasSpeech() ? `<div class="voices">${rows}</div>` : '<p>This browser has no speech voices, so dialogue shows as subtitles. Chrome or Edge on a laptop will speak it.</p>'}
+    <h3>Demo shortcuts</h3><div class="row">${LEVELS.map(l => `<button data-lv="${l.id}">Level ${l.id}</button>`).join('')}<button id="m-end">Ending</button><button id="m-restart">Restart game</button></div>
+    <p class="muted">Keys: 1, 2, 3 choose. Space moves to the next line. R replays. S turns sound on or off. Skipped levels count as not played.</p>`);
+  $('#m-music').onclick = e => { Sound.setMusic(!Sound.music); e.target.textContent = 'Music: ' + (Sound.music ? 'on' : 'off'); };
+  $('#m-lite').onclick = e => { setQuality(!E.isLite()); e.target.textContent = 'Graphics: ' + (E.isLite() ? 'light' : 'high'); };
+  document.querySelectorAll('[id^="v-"]').forEach(s => s.onchange = () => Sound.pick(s.id.slice(2), s.value));
+  document.querySelectorAll('[data-test]').forEach(b => b.onclick = () => voice(b.dataset.test, `Hello, this is how ${CAST[b.dataset.test] ? CAST[b.dataset.test].name : 'the narrator'} sounds.`, () => {}));
+  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
+    $('#modal').hidden = true; const n = +b.dataset.lv - 1;
+    S.results.length = Math.min(S.results.length, n); S.done = n; S.score = S.results.filter(Boolean).reduce((a,r) => a + r.pts, 0);
+    S.history.length = Math.min(S.history.length, n+1); while (S.history.length < n+1) S.history.push({ ...S.history[S.history.length-1] });
+    Object.assign(S, S.history[n]); updateHUD(); applyCurrentFix(); playLevel(n);
+  });
+  $('#m-end').onclick = () => { $('#modal').hidden = true; finale(); };
+  $('#m-restart').onclick = () => { $('#modal').hidden = true; room = 'reception'; intro(); };
+}
+function setQuality(lite) { E.setLite(lite); if (has3D) { const open = confetti.visible; buildWorld(); applyCurrentFix(); if (open) startConfetti(); if (!$('#nav').hidden) people.alex.place(ROOMS[room]-1.1, .5, .25); } }
+
+/* ---------- HUD ---------- */
+function updateHUD(snap) {
+  if (snap) S.shown = { sat: S.sat, prod: S.prod, mot: S.mot };
+  $('#h-level').textContent = S.level ? `Level ${S.level}/5` : 'Intro';
+  $('#h-score').textContent = `${S.score} pts`;
+  [['sat',S.sat],['prod',S.prod],['mot',S.mot],['perf',perf(S)]].forEach(([k,v]) => { $(`#m-${k} i`).style.width = v + '%'; $(`#m-${k} b`).textContent = v + '%'; });
+}
+
+/* ---------- main loop ---------- */
+let viewNow = null;
+function project(x, y, z) {
+  if (!viewNow) return null;
+  const { eye, tgt, fov, shift } = viewNow, m = [eye[0]-tgt[0], eye[1]-tgt[1], eye[2]-tgt[2]], l = Math.hypot(...m);
+  const zA = m.map(v => v/l); let xA = [zA[2], 0, -zA[0]]; const xl = Math.hypot(...xA); xA = xA.map(v => v/xl);
+  const yA = [zA[1]*xA[2]-zA[2]*xA[1], zA[2]*xA[0]-zA[0]*xA[2], zA[0]*xA[1]-zA[1]*xA[0]];
+  const d = [x-eye[0], y-eye[1], z-eye[2]], dot = a => a[0]*d[0]+a[1]*d[1]+a[2]*d[2], depth = -dot(zA);
+  if (depth < .1) return null;
+  const f = 1/Math.tan(fov/2), asp = innerWidth/innerHeight;
+  return [(dot(xA)*f/asp/depth - shift[0] + 1)*innerWidth/2, (1 - (dot(yA)*f/depth + shift[1]))*innerHeight/2];
+}
+function step(now) {
+  const t = now/1000, dt = Math.min(.05, t - (step.last || t)); step.last = t;
+  animateFaces(t);
+  if (cam.to) {
+    cam.k = Math.min(1, cam.k + dt/cam.dur); const e = cam.k*cam.k*(3-2*cam.k), a = cam.from, b = cam.to;
+    for (let i = 0; i < 3; i++) { cam.t[i] = lerp(a.t[i], b.t[i], e); cam.d[i] = lerp(a.d[i], b.d[i], e); }
+    cam.w = lerp(a.w, b.w, e); cam.ly = lerp(a.ly, b.ly, e); cam.sx = lerp(a.sx, b.sx, e);
+  }
+  if (has3D) {
+    for (const k in env) env[k] = env[k].map((v, i) => lerp(v, envTo[k][i], 1 - Math.exp(-dt*2)));
+    if (scene === 'office') {
+      const sp = speakingWho && people[speakingWho];
+      for (const id in people) {
+        const p = people[id]; let look = 0;
+        if (sp && sp !== p) { const dx = sp.root.pos[0]-p.root.pos[0], dz = sp.root.pos[2]-p.root.pos[2]; if (Math.hypot(dx,dz) < 3) { let a = Math.atan2(dx,dz) - p.root.rot[1]; a = Math.atan2(Math.sin(a), Math.cos(a)); look = Math.max(-.6, Math.min(.6, a)); } }
+        p.lookYaw = look; p.update(t, dt);
+      }
+      extras.forEach(p => p.update(t, dt));
+      if (confetti.visible) confetti.kids.forEach((c, i) => { c.pos[1] -= c.v*dt; c.pos[0] += Math.sin(t*2+i)*dt*.3; c.rot[0] += dt*4; c.rot[2] += dt*3; if (c.pos[1] < .02) c.pos[1] = 5; });
+    }
+    const asp = innerWidth/innerHeight, fov = .70;
+    const len = Math.hypot(...cam.d), need = cam.w/(Math.tan(fov/2)*asp), k = Math.max(1, need/len);
+    const yaw = cam.yawOff + (scene === 'office' ? Math.sin(t*.25)*.012 : 0), c = Math.cos(yaw), s = Math.sin(yaw);
+    const d = [cam.d[0]*c + cam.d[2]*s, cam.d[1], -cam.d[0]*s + cam.d[2]*c];
+    const tall = asp < 1 ? (1-asp)*.3 : 0;
+    viewNow = { eye: [cam.t[0]+d[0]*k, cam.t[1]+d[1]*k, cam.t[2]+d[2]*k], tgt: cam.t.slice(), fov, shift: [cam.sx, cam.ly + (cam.ly ? tall : 0)], env, shadowSize: 7,
+      shadowAt: scene === 'office' ? [cam.t[0], 0, -1] : [0,10,0] };
+    E.render(scene === 'city' ? city : world.root, viewNow);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ---------- boot ---------- */
+function bind() {
+  $('#b-next').onclick = () => { if (line) line.finish(); else { hush(); hideDialog(); } };
+  $('#b-replay').onclick = replay;
+  const snd = $('#b-sound');
+  snd.onclick = () => {
+    Sound.setOn(!Sound.on); snd.textContent = Sound.on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-pressed', Sound.on);
+    if (line) { hush(); line.play(); } else hush();
+  };
+  $('#b-dash').onclick = showDashboard; $('#b-theory').onclick = showTheory; $('#b-menu').onclick = showMenu;
+  $('#skip').onclick = () => { newRun(); fade(false); const run = RUN; script(() => briefing(run)); $('#skip').hidden = true; };
+  addEventListener('keydown', e => {
+    if (/INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' && modalOpen() && $('#modal [data-close]')) return $('#modal [data-close]').click();
+    if (modalOpen()) return;
+    const n = '123'.indexOf(e.key);
+    if (n >= 0 && !$('#choices').hidden) document.querySelectorAll('.choice')[n].click();
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && line) { e.preventDefault(); line.finish(); }
+    if (e.key === 'r') replay(); if (e.key === 's') snd.click();
+  });
+  const cv = $('#stage'); let down = null;
+  cv.addEventListener('pointerdown', e => down = { x: e.clientX, y: e.clientY, yaw: cam.yawOff, moved: false });
+  addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 6) down.moved = true; if (!$('#nav').hidden) cam.yawOff = Math.max(-.45, Math.min(.45, down.yaw - dx*.003)); });
+  addEventListener('pointerup', e => { if (down && !down.moved) clickPerson(e.clientX, e.clientY); down = null; });
+  addEventListener('pagehide', () => Sound.stop());
+}
+async function boot() {
+  const bar = $('#load i'), say_ = (p, t) => { bar.style.width = p + '%'; $('#load span').textContent = t; return new Promise(r => setTimeout(r, 30)); };
+  bind();
+  const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 2;
+  E.setLite(small);
+  try {
+    await say_(20, 'Starting 3D renderer'); E.init($('#stage'));
+    await say_(55, 'Building the city and office'); buildWorld();
+  } catch (err) {
+    console.warn(err); has3D = false; document.body.classList.add('no3d');
+    people = {}; extras = []; confetti = { visible: false, kids: [] };
+    for (const id in CAST) people[id] = new Person2D(); world = { parts: { upgrades: {}, problems: {}, monitors: [] } };
+  }
+  await say_(100, 'Ready');
+  $('#load').hidden = true; $('#startbtns').hidden = false;
+  $('#quality').textContent = 'Graphics: ' + (E.isLite() ? 'light' : 'high');
+  $('#quality').hidden = !has3D;
+  $('#quality').onclick = e => { setQuality(!E.isLite()); e.target.textContent = 'Graphics: ' + (E.isLite() ? 'light' : 'high'); };
+  const help = 'No voice from this browser. Open the game in Chrome or Edge itself, not inside another app, then check that text-to-speech is installed on your device.';
+  let warned = false;
+  Sound.onProblem = () => { if (!warned) { warned = true; toast(help, 9000); } };
+  $('#voicetest').onclick = () => {
+    Sound.start(); warned = false;
+    if (!Sound.supported()) return toast(help, 9000);
+    Sound.onSpeaking = () => { Sound.onSpeaking = null; toast('The voice is playing. If you hear nothing, check your volume and that this tab is not muted.', 8000); };
+    voice('williams', 'Welcome to Nova Tech. If you can hear me, the voices are working.', () => {});
+  };
+  $('#begin').onclick = () => { Sound.start(); Sound.stop(); $('#start').hidden = true; intro(); };
+  $('#start-theory').onclick = () => { Sound.start(); showTheory(); };
+  cut(shot(0,17,-4, 20,10,50, 10)); fly(shot(0,19,-4, -14,8,46, 10), 40);
+  document.body.classList.add('night');
+  requestAnimationFrame(step);
+}
+/* stand-in actor when WebGL is missing: portraits carry the expressions */
+class Person2D { constructor() { this.root = { pos: [0,0,0], rot: [0,0,0] }; this.o = {}; this.expr = 'neutral'; this.gesture = 'idle'; } place() { return this; } walkTo() {} set(e, g) { if (e) this.expr = e; if (g) this.gesture = g; return this; } }
+window.__game = { get S() { return S; }, get people() { return people; }, finishLine: () => line && line.finish(), hasLine: () => !!line };
+for (const id in CAST) CAST[id].id = id;
+boot();
+</script>
+</body></html>
